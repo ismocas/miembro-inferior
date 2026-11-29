@@ -378,31 +378,56 @@ window.Visor = (function () {
     camara.lookAt(cam.centro);
     camara.updateMatrixWorld();
   }
+  // Ratón: arrastrar gira, botón derecho (o mayúsculas) desplaza. Táctil: un dedo gira; dos dedos acercan, alejan y desplazan.
   let arrastre = null;
+  const dedos = new Map();
+  const zoom = f => { cam.distancia = Math.max(12, Math.min(320, cam.distancia * f)); };
+  function desplazar(dx, dy) {
+    const k = cam.distancia * 0.0011;
+    cam.centro.addScaledVector(new V3().setFromMatrixColumn(camara.matrixWorld, 0), -dx * k);
+    cam.centro.addScaledVector(new V3().setFromMatrixColumn(camara.matrixWorld, 1), dy * k);
+  }
+  function pinza() {
+    const [a, b] = [...dedos.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  function empezar() {
+    if (dedos.size >= 2) arrastre = { pinza: pinza() };
+    else if (dedos.size === 1) { const p = [...dedos.values()][0]; arrastre = { x: p.x, y: p.y, mover: p.mover }; }
+    else arrastre = null;
+  }
   escena.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
-    arrastre = { x: e.clientX, y: e.clientY, mover: e.button === 2 || e.shiftKey };
+    dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, mover: e.button === 2 || e.shiftKey });
     destino = null;
     escena.setPointerCapture(e.pointerId);
+    empezar();
   });
   escena.addEventListener('pointermove', e => {
-    if (!arrastre) return;
+    if (!arrastre || !dedos.has(e.pointerId)) return;
+    const dedo = dedos.get(e.pointerId);
+    dedo.x = e.clientX; dedo.y = e.clientY;
+    if (arrastre.pinza) {
+      if (dedos.size < 2) return;
+      const ahora = pinza(), antes = arrastre.pinza;
+      zoom(antes.d / ahora.d);
+      desplazar(ahora.x - antes.x, ahora.y - antes.y);
+      arrastre.pinza = ahora;
+      return;
+    }
     const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
     arrastre.x = e.clientX; arrastre.y = e.clientY;
-    if (arrastre.mover) {
-      const k = cam.distancia * 0.0011;
-      cam.centro.addScaledVector(new V3().setFromMatrixColumn(camara.matrixWorld, 0), -dx * k);
-      cam.centro.addScaledVector(new V3().setFromMatrixColumn(camara.matrixWorld, 1), dy * k);
-    } else {
+    if (arrastre.mover) desplazar(dx, dy);
+    else {
       cam.giro -= dx * 0.008;
       cam.alto = Math.max(-1.45, Math.min(1.45, cam.alto + dy * 0.006));
     }
   });
-  ['pointerup', 'pointercancel'].forEach(n => escena.addEventListener(n, () => arrastre = null));
+  ['pointerup', 'pointercancel'].forEach(n => escena.addEventListener(n, e => { dedos.delete(e.pointerId); empezar(); }));
   escena.addEventListener('contextmenu', e => e.preventDefault());
   escena.addEventListener('wheel', e => {
     e.preventDefault(); destino = null;
-    cam.distancia = Math.max(12, Math.min(320, cam.distancia * Math.exp(e.deltaY * 0.001)));
+    zoom(Math.exp(e.deltaY * 0.001));
   }, { passive: false });
   document.querySelectorAll('[data-vista]').forEach(b => b.addEventListener('click', () => actual && irA(b.dataset.vista)));
 
