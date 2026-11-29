@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomía · Miembro inferior</title>
+<style>
+  :root { --fondo:#14171d; --panel:#1c2029; --linea:#2e3441; --texto:#eceef2; --suave:#a3abba;
+          --origen:#38a5ff; --insercion:#ffc32b; --musculo:#d0564b; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--fondo); color:var(--texto);
+               font:15px/1.5 "Segoe UI", system-ui, sans-serif; overflow:hidden; }
+  main { display:grid; grid-template-columns:1fr 380px; grid-template-rows:100%; height:100%; }
+  #escena { position:relative; min-width:0; overflow:hidden; cursor:grab; }
+  #escena:active { cursor:grabbing; }
+  canvas { display:block; }
+  #lineas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .etiqueta { position:absolute; padding:4px 12px; border-radius:6px; font-weight:600; white-space:nowrap;
+              background:var(--panel); border:2px solid; pointer-events:none; transition:opacity .4s; }
+  #fase { position:absolute; left:50%; bottom:64px; transform:translateX(-50%); background:rgba(28,32,41,.92);
+          border:1px solid var(--linea); border-radius:20px; padding:6px 18px; white-space:nowrap; }
+  #controles { position:absolute; left:16px; right:16px; bottom:14px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  button { font:inherit; color:var(--texto); background:var(--panel); border:1px solid var(--linea);
+           border-radius:8px; padding:6px 14px; cursor:pointer; }
+  button:hover { border-color:var(--suave); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--origen); outline-offset:2px; }
+  button.principal { background:var(--musculo); border-color:var(--musculo); font-weight:600; }
+  aside { background:var(--panel); border-left:1px solid var(--linea); padding:24px; overflow-y:auto; min-height:0; }
+  h1 { margin:0; font-size:28px; line-height:1.2; }
+  .grupo { color:var(--suave); margin:0 0 6px; font-size:13px; }
+  section { margin-top:18px; padding-left:14px; border-left:4px solid; }
+  h2 { margin:0 0 4px; font-size:16px; }
+  section p, section ul { margin:0; }
+  section ul { padding-left:18px; }
+  .aviso { margin-top:10px; font-size:13px; color:var(--suave); }
+  #avisos p { margin:10px 0 0; font-size:13px; color:var(--suave); }
+  fieldset { margin:22px 0 0; border:1px solid var(--linea); border-radius:8px; padding:10px 14px; }
+  label { display:flex; align-items:center; gap:10px; padding:3px 0; }
+  input[type=range] { flex:1; }
+  footer { margin-top:18px; font-size:12px; color:var(--suave); }
+  .pista { font-size:13px; color:var(--suave); margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <div id="escena">
+    <svg id="lineas" aria-hidden="true"></svg>
+    <div id="fase" role="status">Cargando…</div>
+    <div id="controles">
+      <button class="principal" id="repetir">Ver animación</button>
+      <button data-vista="posterior">Posterior</button>
+      <button data-vista="lateral">Lateral</button>
+      <button data-vista="anterior">Anterior</button>
+      <button data-vista="medial">Medial</button>
+      <button data-vista="superior">Superior</button>
+      <button data-vista="inferior">Inferior</button>
+    </div>
+  </div>
+  <aside>
+    <button id="volverPortada" style="margin-bottom:14px">← Grupos musculares</button>
+    <p class="grupo" id="miga"></p>
+    <h1 id="nombre"></h1>
+    <button class="principal" id="verEjercicio" style="margin-top:12px;width:100%"></button>
+    <section style="border-color:var(--origen)"><h2 style="color:var(--origen)">Origen</h2><div id="txtOrigen"></div></section>
+    <section style="border-color:var(--insercion)"><h2 style="color:var(--insercion)">Inserción</h2><div id="txtInsercion"></div></section>
+    <section style="border-color:var(--musculo)"><h2 style="color:var(--musculo)">Función</h2><div id="txtFuncion"></div></section>
+    <div id="avisos"></div>
+    <fieldset>
+      <legend>Ver</legend>
+      <label><input type="checkbox" id="verMusculo" checked> Músculo</label>
+      <label><input type="checkbox" id="verEstructuras" checked> Tendones y fascias</label>
+      <label><input type="checkbox" id="verRayos" checked> Zonas a través del hueso</label>
+      <label><input type="checkbox" id="huesosClaros"> Huesos translúcidos</label>
+      <label>Opacidad <input type="range" id="opacidad" min="10" max="100" value="74"></label>
+    </fieldset>
+    <p class="pista">Arrastra para girar · rueda para acercar · botón derecho para desplazar.</p>
+    <p class="pista">Color liso: zona que trae el modelo. Rayado: zona añadida a mano, con límites aproximados. La dirección de las fibras es esquemática.</p>
+    <footer>Modelos 3D: <b>Z-Anatomy</b> (CC BY-SA 4.0), derivado de <b>BodyParts3D</b> © The Database Center for Life Science. Mallas convertidas y coloreadas para esta app.</footer>
+  </aside>
+</main>
+
+<script src="lib/three.min.js"></script>
+<script src="datos/mallas.js"></script>
+<script src="datos/musculos.js"></script>
+<script src="visor.js"></script>
+<script src="ejercicio-gluteo-mayor.js"></script>
+<script src="ejercicios.js"></script>
+<script src="portada.js"></script>
+</body>
+</html>
