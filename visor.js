@@ -303,8 +303,8 @@ window.Visor = (function () {
       const texto = lado === 'o' ? m.eo : m.ei;
       const modelo = mallasZona[lado], anadida = mallasZona[lado + 'a'];
       if (texto && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${texto}`, lado, puntoDe(modelo)));
-      if (anadida && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${m.id === 'gmax' ? 'sacro' : '4.º dedo'} (añadido)`, lado, puntoDe(anadida)));
-      if (texto && !modelo && anadida) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${texto} (añadido)`, lado, puntoDe(anadida)));
+      if (anadida && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${m.id === 'gmax' ? 'sacro' : '4.º dedo'}`, lado, puntoDe(anadida)));
+      if (texto && !modelo && anadida) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${texto}`, lado, puntoDe(anadida)));
     }
     (m.etiquetas || []).forEach(d => etiquetas.push(etiqueta(d.texto, d.zona, puntoDe(mallasZona[d.zona],
       p => (d.minY === undefined || p.y >= d.minY) && (d.maxY === undefined || p.y <= d.maxY)))));

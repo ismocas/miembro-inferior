@@ -90,7 +90,6 @@
     $('txtOrigen').innerHTML = texto(m.o);
     $('txtInsercion').innerHTML = texto(m.i);
     $('txtFuncion').innerHTML = texto(m.f);
-    $('avisos').innerHTML = m.avisos.map(a => `<p>⚠ ${a}</p>`).join('');
     document.querySelector('aside').scrollTop = 0;
     document.title = 'Anatomía · ' + m.n;
   }
