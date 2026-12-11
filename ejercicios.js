@@ -6,6 +6,7 @@
   const dir = g => [Math.cos(rad(g)), Math.sin(rad(g))];
   const unidad = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
   const mezcla = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const atan2g = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
   const xy = p => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
   const linea = (pts, color, ancho, extra = '') => `<path d="M${pts.map(xy).join('L')}" fill="none" stroke="${color}" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
   const circulo = (c, r, color, extra = '') => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}" fill="${color}" ${extra}/>`;
@@ -14,18 +15,107 @@
   const banda = (fijo, movil) => caja(fijo[0] - 7, fijo[1] - 16, 14, 32, '#6b7385') + linea([fijo, movil], '#3fbf8f', 5) + circulo(movil, 7, '#3fbf8f');
   const texto = (x, y, t, color = '#a3abba', tam = 15) => `<text x="${x}" y="${y}" fill="${color}" font-size="${tam}" text-anchor="middle" font-family="Segoe UI, sans-serif">${t}</text>`;
 
-  const LARGOS = { tr: 110, mu: 95, pi: 90, pie: 38, dd: 14, br: 60, an: 55 };
+  const LARGOS = { tr: 110, mu: 95, pi: 90, pie: 38, dd: 14, br: 60, an: 55, mn: 20 };
   const ANCHOS = { tr: 46, mu: 36, pi: 25, pie: 16, dd: 13, br: 16, an: 13 };
+
+  // ───────── Antebrazo y mano de cerca (miembro superior) ─────────
+  // "lado": antebrazo visto de lado (E codo, W muñeca, Mn nudillos, F índice, G resto de dedos, P pulgar).
+  // "frente": mano vista por la palma, dedos hacia arriba (B/Q dedos, P pulgar).
+  const LMANO = { an: 300, mn: 92, f1: 46, f2: 30, f3: 24, p1: 42, p2: 34, p3: 28 };
+  function articularMano(p, ex) {
+    const L = Object.assign({}, LMANO, ex.largos), J = {};
+    const v = (n, def) => p[n] !== undefined ? p[n] : def;
+    if (ex.cerca === 'arriba') {
+      // Tronco visto desde arriba (delante = arriba de la pantalla); "giro" lo rota entero (p. ej. tumbado de lado).
+      const c = ex.centro || [350, 235], e = ex.escala || 1, g = rad(ex.giro || 0);
+      const R = (x, y) => [c[0] + e * (x * Math.cos(g) - y * Math.sin(g)), c[1] + e * (x * Math.sin(g) + y * Math.cos(g))];
+      J.S = R(0, 0); J.O = R(125, 0); J.O2 = R(-125, 0); J.E = R(121, -22);
+      const an = v('an', -90);
+      const d = dir(an);
+      J.W = R(121 + d[0] * L.an, -22 + d[1] * L.an);
+      J.Mn = R(121 + d[0] * (L.an + 34), -22 + d[1] * (L.an + 34));
+      J.cu = R(0, 15); J.cab = R(0, -7); J.nar = [R(-12, -44), R(0, -64), R(12, -44)];
+      J.giro = ex.giro || 0; J.esc = e;
+      return J;
+    }
+    if (ex.cerca === 'frente') {
+      J.W = p.W || [330, 330];
+      J.E = mas(J.W, [0, 1], L.an);
+      J.Mn = mas(J.W, [0, -1], L.mn);
+      [[-27, 92], [-9, 102], [9, 96], [26, 78]].forEach(([x, largo], i) => {
+        J['B' + i] = mas(J.W, [x, -L.mn + Math.abs(x) * 0.15]);
+        J['Q' + i] = mas(J['B' + i], dir(-90 + (i - 1.3) * v('sep', 4)), largo);
+      });
+      J.P0 = mas(J.W, [-30, -14]);
+      let g = v('ta', -120); J.P1 = mas(J.P0, dir(g), L.p1);
+      g += v('tb', 10); J.P2 = mas(J.P1, dir(g), L.p2);
+      g += v('tc', 10); J.P3 = mas(J.P2, dir(g), L.p3);
+      return J;
+    }
+    J.E = p.E || [110, 262];
+    const an = v('an', 0), mu = v('mu', an), pal = v('palma', 1);
+    J.W = mas(J.E, dir(an), L.an);
+    J.Mn = mas(J.W, dir(mu), L.mn);
+    const u = dir(mu);
+    J.nP = [-u[1] * pal, u[0] * pal];   // hacia la palma
+    J.Pu = mas(J.W, u, L.mn * 0.72);    // centro del puño
+    const dedo = (pre, desde, a, b, c) => {
+      let g = mu, q = desde;
+      [[a, L.f1], [b, L.f2], [c, L.f3]].forEach(([d, l], i) => { g += pal * d; q = mas(q, dir(g), l); J[pre + (i + 1)] = q; });
+    };
+    dedo('F', J.Mn, v('d1', 8), v('d2', 10), v('d3', 8));
+    J.Mn2 = mas(J.Mn, u, -6);
+    dedo('G', J.Mn2, v('o1', v('d1', 8)), v('o2', v('d2', 10)), v('o3', v('d3', 8)));
+    J.P0 = mas(mezcla(J.W, J.Mn, 0.2), J.nP, 16);
+    let g = mu + pal * v('t0', 28); J.P1 = mas(J.P0, dir(g), L.p1);
+    g += pal * v('t1', 10); J.P2 = mas(J.P1, dir(g), L.p2);
+    g += pal * v('t2', 10); J.P3 = mas(J.P2, dir(g), L.p3);
+    return J;
+  }
+  const CLARO = '#aab3c5', OSCURO = '#7b859a', CONTORNO = '#4b5366';
+  const trazo = (pts, color, ancho) => linea(pts, CONTORNO, ancho + 4) + linea(pts, color, ancho);
+  function figuraMano(J, p, ex) {
+    if (ex.cerca === 'arriba') {
+      const e = J.esc, borde = `stroke="${CONTORNO}" stroke-width="4"`;
+      let o = `<ellipse cx="${J.cu[0].toFixed(1)}" cy="${J.cu[1].toFixed(1)}" rx="${150 * e}" ry="${52 * e}" transform="rotate(${J.giro} ${xy(J.cu)})" fill="${OSCURO}" ${borde}/>`;
+      o += circulo(J.O2, 34 * e, CLARO, borde);
+      o += `<path d="M${J.nar.map(xy).join('L')}Z" fill="${CLARO}" ${borde}/>` + circulo(J.cab, 40 * e, CLARO, borde);
+      o += trazo([J.E, J.W], CLARO, 28 * e) + trazo([J.W, J.Mn], CLARO, 24 * e);
+      return o + circulo(J.O, 34 * e, CLARO, borde);
+    }
+    if (ex.cerca === 'frente') {
+      let o = trazo([J.E, J.W], CLARO, 64);
+      o += `<path d="M${xy(mas(J.W, [-33, 0]))}L${xy(mas(J.W, [33, 0]))}L${xy(mas(J.B3, [8, 4]))}L${xy(mas(J.B0, [-9, 0]))}Z" fill="${CLARO}" stroke="${CONTORNO}" stroke-width="4" stroke-linejoin="round"/>`;
+      for (let i = 3; i >= 0; i--) o += trazo([J['B' + i], J['Q' + i]], CLARO, 18);
+      return o + trazo([J.P0, J.P1, J.P2, J.P3], '#c3cad7', 20);
+    }
+    let o = (ex.brazo !== undefined ? trazo([J.E, mas(J.E, dir(ex.brazo), 420)], OSCURO, 66) : '') + trazo([J.E, J.W], CLARO, 60);
+    if (ex.puno) {
+      o += trazo([J.W, J.Pu], CLARO, 52) + circulo(J.Pu, 29, CLARO, `stroke="${CONTORNO}" stroke-width="4"`);
+      return o + trazo([J.P0, mas(J.Pu, J.nP, 12)], '#c3cad7', 18);
+    }
+    o += trazo([J.Mn2, J.G1, J.G2, J.G3], OSCURO, 18);
+    o += trazo([J.W, J.Mn], CLARO, 52);
+    o += trazo([J.Mn, J.F1, J.F2, J.F3], CLARO, 19);
+    return o + (ex.sinPulgar ? '' : trazo([J.P0, J.P1, J.P2, J.P3], '#c3cad7', 18));
+  }
+  // Panel con el antebrazo visto de frente para la pronación y la supinación (g: grados, 0 = pulgar arriba).
+  const giroFrente = (x, y, g) => `<g transform="translate(${x} ${y})">${caja(-82, -112, 164, 196, '#222734')}<circle r="30" fill="${CLARO}"/>
+    <g transform="rotate(${g.toFixed(1)})"><rect x="-6" y="-84" width="12" height="84" rx="4" fill="#c9d0dd"/><rect x="-28" y="-104" width="56" height="24" rx="6" fill="#6b7385"/></g>
+    ${texto(0, 60, 'Antebrazo visto de frente', '#a3abba', 12)}${texto(0, 76, g < -8 ? 'pronación' : g > 8 ? 'supinación' : 'neutro', '#e4e8f0', 13)}</g>`;
+  const martilloLado = (c, ang, largo) => { const u = dir(ang); return linea([c, mas(c, u, largo)], '#c9d0dd', 11) + linea([mas(c, u, largo - 6), mas(c, u, largo + 18)], '#6b7385', 30); };
+  const pesa = (c, r = 13) => circulo(c, r + 9, '#262b36', 'stroke="#6b7385" stroke-width="6"') + circulo(c, 5, '#e4e8f0');
 
   // Articulaciones a partir de una postura (ángulos en grados: 0 derecha, 90 abajo) o de puntos fijos.
   function articular(p, ex) {
+    if (ex.cerca) return articularMano(p, ex);
     const L = Object.assign({}, LARGOS, ex.largos);
     const J = {};
     J.H = p.H || [0, 0];
     J.H2 = p.H2 || [J.H[0] + (p.sep || 0), J.H[1]];
     J.M = ex.vista === 'frente' ? mezcla(J.H, J.H2, 0.5) : J.H;
     J.S = p.S || mas(J.M, dir(p.tr === undefined ? -90 : p.tr), L.tr);
-    J.C = mas(J.S, unidad(J.M, J.S), 40);
+    J.C = mas(J.S, unidad(J.M, J.S), ex.cuello || 40);
     // Eje de los hombros y las caderas en la vista de frente (sirve también tumbado de lado).
     const ejeT = unidad(J.M, J.S);
     const ancho = (J.H2[0] !== J.H[0] || J.H2[1] !== J.H[1]) ? unidad(J.H, J.H2) : [-ejeT[1], ejeT[0]];
@@ -36,10 +126,14 @@
       J['A' + s] = p['A' + s] || mas(J['K' + s], dir(v('pi')), L.pi);
       J['T' + s] = p['T' + s] || mas(J['A' + s], dir(p['pie' + s] !== undefined ? p['pie' + s] : p.pie || 0), L.pie);
       J['D' + s] = mas(J['T' + s], dir(p['dd' + s] !== undefined ? p['dd' + s] : p.dd !== undefined ? p.dd : p.pie || 0), L.dd);
-      const hombro = ex.vista === 'frente' ? mas(mas(J.S, ancho, s ? 30 : -30), ejeT, -6) : mas(J.S, unidad(J.S, J.M), 12);
+      const hw = ex.hombros || 30;
+      const hombro = ex.vista === 'frente' ? mas(mas(J.S, ancho, s ? hw : -hw), ejeT, -6) : mas(J.S, unidad(J.S, J.M), ex.caida || 12);
       J['O' + s] = hombro;
       J['E' + s] = p['E' + s] || mas(hombro, dir(p['br' + s] !== undefined ? p['br' + s] : p.br !== undefined ? p.br : 90), L.br);
-      J['W' + s] = p['W' + s] || mas(J['E' + s], dir(p['an' + s] !== undefined ? p['an' + s] : p.an !== undefined ? p.an : 90), L.an);
+      // anL: largo aparente del antebrazo (1 normal, 0 apunta hacia quien mira, -1 hacia el lado contrario): sirve para las rotaciones.
+      const anL = p['anL' + s] !== undefined ? p['anL' + s] : p.anL !== undefined ? p.anL : 1;
+      J['W' + s] = p['W' + s] || mas(J['E' + s], dir(p['an' + s] !== undefined ? p['an' + s] : p.an !== undefined ? p.an : 90), L.an * anL);
+      J['Mn' + s] = mas(J['W' + s], unidad(J['E' + s], J['W' + s]), Math.abs(J['W' + s][0] - J['E' + s][0]) + Math.abs(J['W' + s][1] - J['E' + s][1]) > 1 ? L.mn : 0);
     }
     if (ex.ancla) {
       const [nombre, en] = ex.ancla, d = [en[0] - J[nombre][0], en[1] - J[nombre][1]];
@@ -62,16 +156,19 @@
     const pierna = (s, color) =>
       (ex.sinMuslo ? '' : linea([J['H' + s], J['K' + s]], color, W.mu)) + linea([J['K' + s], J['A' + s]], color, W.pi) +
       talon(s) + linea([J['A' + s], J['T' + s]], color, W.pie) + linea([J['T' + s], J['D' + s]], color, W.dd);
-    const unBrazo = (s, color) => linea([J['O' + s], J['E' + s], J['W' + s]], color, W.br);
+    const unBrazo = (s, color) => linea([J['O' + s], J['E' + s]], color, W.br) + linea([J['E' + s], J['W' + s]], color, ex.anchos && ex.anchos.an ? W.an : W.br) +
+      (ex.manos ? linea([J['W' + s], J['Mn' + s]], color, W.mn || 13) + circulo(J['Mn' + s], (W.mn || 13) * 0.6, color) : '');
     let o = '';
     if (ver.includes('brazos') && !frente) o += unBrazo('2', lejos);
     if (ver.includes('pierna2')) o += pierna('2', frente ? '#7b859a' : lejos);
     if (ver.includes('tronco')) {
-      if (frente) o += `<path d="M${xy(mas(J.H, J.ancho, -14))}L${xy(mas(J.S, J.ancho, -32))}L${xy(mas(J.S, J.ancho, 32))}L${xy(mas(J.H2, J.ancho, 14))}Z" fill="${cerca}" stroke="${cerca}" stroke-width="24" stroke-linejoin="round"/>`;
+      const hw = (ex.hombros || 30) + 2;
+      if (frente) o += `<path d="M${xy(mas(J.H, J.ancho, -14))}L${xy(mas(J.S, J.ancho, -hw))}L${xy(mas(J.S, J.ancho, hw))}L${xy(mas(J.H2, J.ancho, 14))}Z" fill="${cerca}" stroke="${cerca}" stroke-width="24" stroke-linejoin="round"/>`;
       else o += linea([J.M, J.S], cerca, W.tr);
     }
     if (ver.includes('pierna')) o += pierna('', cerca);
-    if (ver.includes('cabeza')) o += linea([J.S, J.C], cerca, 22) + circulo(J.C, 23, cerca);
+    const rc = ex.cabeza || 23;
+    if (ver.includes('cabeza')) o += linea([J.S, J.C], cerca, rc * 0.95) + circulo(J.C, rc, cerca);
     if (ver.includes('brazos')) o += (frente ? unBrazo('2', brazo) : '') + unBrazo('', brazo);
     return o;
   }
@@ -88,7 +185,10 @@
   }
 
   // Punto de una referencia anatómica: {s: segmento, f: fracción, d: desplazamiento lateral}.
-  const SEG = { tr: ['H', 'S'], mu: ['H', 'K'], pi: ['K', 'A'], pie: ['A', 'T'], dd: ['T', 'D'], pel: ['H', 'H2'] };
+  const SEG = { tr: ['H', 'S'], mu: ['H', 'K'], pi: ['K', 'A'], pie: ['A', 'T'], dd: ['T', 'D'], pel: ['H', 'H2'],
+    hom: ['O', 'S'], br: ['O', 'E'], an: ['E', 'W'], mn: ['W', 'Mn'], f1: ['Mn', 'F1'], f2: ['F1', 'F2'], f3: ['F2', 'F3'], g1: ['Mn2', 'G1'],
+    p1: ['P0', 'P1'], p2: ['P1', 'P2'], p3: ['P2', 'P3'], hom2: ['O2', 'S'], br2: ['O2', 'E2'],
+    q0: ['B0', 'Q0'], q1: ['B1', 'Q1'], q2: ['B2', 'Q2'], q3: ['B3', 'Q3'] };
   function punto(J, p, [s, f, d]) {
     if (s === 'pf') return enPie(J.A, p.gp, f, d);
     const a = J[SEG[s][0]], b = J[SEG[s][1]], u = unidad(a, b);
@@ -324,6 +424,183 @@
     fases: ['Dedo relajado', 'Presiona la base del dedo gordo contra el suelo', 'Mantén 3-5 segundos', 'Relaja'],
     como: ['Pon una tira de papel bajo el dedo gordo.', 'Presiona hacia abajo sin encoger la punta.', 'Alguien (o tu mano) intenta sacar el papel.', 'Relaja y repite.'] });
 
+  // ───────── Miembro superior ─────────
+  const mancuerna = (c, ang, m = 30) => {
+    const u = dir(ang), n = [-u[1], u[0]], a = mas(c, u, -m), b = mas(c, u, m);
+    return linea([a, b], '#c9d0dd', 9) + [a, b].map(q => linea([mas(q, n, -20), mas(q, n, 20)], '#6b7385', 16)).join('');
+  };
+  const polea = (desde, hasta) => linea([desde, hasta], '#c9d0dd', 3) + circulo(hasta, 11, '#262b36', 'stroke="#6b7385" stroke-width="5"');
+  // Busto (de cintura para arriba), más grande que la figura entera.
+  const busto = { largos: { tr: 200, br: 105, an: 95, mn: 30 }, anchos: { tr: 80, br: 32, an: 27, mn: 24 }, partes: ['brazos', 'tronco', 'cabeza'],
+    manos: true, cabeza: 38, cuello: 62, caida: 22, hombros: 62 };
+  const bustoLado = de(busto, { ancla: ['S', [300, 120]], base: { tr: -90, br: 90, an: 90, br2: 94, an2: 94 } });
+  const bustoFrente = de(busto, { vista: 'frente', ancla: ['S', [350, 150]], base: { tr: -90, sep: 70 } });
+  const curl = de(bustoLado, { a: { an: 88 }, b: { an: -58 }, sigue: 'Mn',
+    dato: ['Flexión de codo', p => grados(90 - p.an)],
+    fases: ['Abajo: codo estirado', 'Sube flexionando el codo', 'Arriba: aprieta', 'Baja despacio'] });
+  E.curl = de(curl, { titulo: 'Curl de bíceps con mancuerna', delante: J => circulo(J.Mn, 22, '#262b36', 'stroke="#6b7385" stroke-width="6"'),
+    como: ['De pie, codo pegado al costado.', 'Palma mirando hacia delante (supinación).', 'Sube la mancuerna flexionando solo el codo.', 'Baja hasta estirar el brazo sin balancearte.'] });
+  E.curlInvertido = de(curl, { titulo: 'Curl invertido (agarre prono)', delante: J => circulo(J.Mn, 22, '#262b36', 'stroke="#6b7385" stroke-width="6"'),
+    como: ['De pie, codo pegado al costado.', 'Agarra la barra o la mancuerna con la palma hacia abajo (pronación).', 'Sube flexionando el codo sin girar la muñeca.', 'Baja despacio.'] });
+  E.curlMartillo = de(curl, { titulo: 'Curl martillo', delante: J => mancuerna(J.Mn, atan2g(J.W, J.Mn) + 90),
+    como: ['De pie, codo pegado al costado.', 'Pulgar hacia arriba (agarre neutro, semipronación).', 'Sube flexionando el codo.', 'Baja despacio.'] });
+  E.extNuca = de(bustoLado, { titulo: 'Extensión de tríceps por encima de la cabeza', ancla: ['S', [300, 262]], base: { tr: -90, br: -80, br2: 94, an2: 94 },
+    a: { an: -232 }, b: { an: -80 }, sigue: 'Mn', delante: J => circulo(J.Mn, 22, '#262b36', 'stroke="#6b7385" stroke-width="6"'),
+    dato: ['Flexión de codo', p => grados(p.an + 80)],
+    fases: ['Abajo: mancuerna detrás de la cabeza', 'Estira el codo hacia arriba', 'Arriba: codo estirado', 'Baja despacio detrás de la cabeza'],
+    como: ['De pie o sentado, brazo vertical junto a la cabeza.', 'Mancuerna detrás de la nuca, codo flexionado.', 'Estira el codo sin mover el brazo.', 'Baja despacio: el brazo arriba estira la cabeza larga.'] });
+  E.jalonTriceps = de(bustoLado, { titulo: 'Extensión de codo en polea alta', base: { tr: -90, br: 96, br2: 94, an2: 94 }, a: { an: -12 }, b: { an: 86 }, sigue: 'Mn',
+    fondo: caja(470, 0, 14, 385, '#3b4252'),
+    delante: J => polea(J.Mn, [462, 24]) + caja(J.Mn[0] - 6, J.Mn[1] - 16, 12, 32, '#6b7385'),
+    dato: ['Extensión de codo', p => grados(p.an + 12)],
+    fases: ['Inicio: antebrazo horizontal', 'Empuja hacia abajo estirando el codo', 'Abajo: codo estirado, aprieta', 'Sube despacio'],
+    como: ['De pie frente a la polea alta.', 'Codos pegados al cuerpo.', 'Estira los codos hasta el final.', 'Sube sin separar los codos.'] });
+  const mancuernasFrente = J => [J.Mn, J.Mn2].map(c => circulo(c, 20, '#262b36', 'stroke="#6b7385" stroke-width="6"')).join('');
+  E.elevLateral = de(bustoFrente, { titulo: 'Elevaciones laterales con mancuernas', a: { br: 98, an: 98, br2: 82, an2: 82 }, b: { br: 182, an: 178, br2: -2, an2: 2 },
+    delante: mancuernasFrente, sigue: 'Mn',
+    dato: ['Abducción del hombro', p => grados(p.br - 90)],
+    fases: ['Abajo: brazos junto al cuerpo', 'Separa los brazos hacia los lados', 'Arriba: brazos horizontales', 'Baja despacio'],
+    como: ['De pie con una mancuerna en cada mano.', 'Codos casi estirados.', 'Separa los brazos hasta la horizontal.', 'Baja sin dejarlos caer.'] });
+  E.elevCorta = de(E.elevLateral, { titulo: 'Elevación lateral corta (0-30°)', a: { br: 92, an: 92, br2: 88, an2: 88 }, b: { br: 122, an: 122, br2: 58, an2: 58 },
+    fases: ['Abajo: brazos junto al cuerpo', 'Separa los brazos solo unos 30°', 'Mantén arriba', 'Baja despacio'],
+    como: ['De pie con mancuernas ligeras.', 'Separa los brazos solo los primeros 30°: es el tramo donde más trabaja el supraespinoso.', 'Sin encoger los hombros.', 'Baja despacio y repite.'] });
+  E.cruce = de(bustoFrente, { titulo: 'Cruce de poleas', a: { br: 202, an: 192, br2: -22, an2: -12 }, b: { br: 72, an: 62, br2: 108, an2: 118 }, sigue: 'Mn',
+    fondo: caja(16, 0, 14, 385, '#3b4252') + caja(670, 0, 14, 385, '#3b4252'),
+    delante: J => polea(J.Mn, [38, 24]) + polea(J.Mn2, [662, 24]),
+    dato: ['Recorrido', (p, J, k) => pct(k)],
+    fases: ['Inicio: brazos abiertos y arriba', 'Lleva las manos hacia abajo y hacia dentro', 'Manos cruzadas: aprieta', 'Vuelve despacio'],
+    como: ['De pie entre dos poleas altas.', 'Codos ligeramente flexionados y fijos.', 'Lleva los brazos hacia delante y hacia dentro hasta cruzar las manos.', 'Vuelve controlando.'] });
+  E.jalon = de(bustoFrente, { titulo: 'Jalón al pecho', ancla: ['S', [350, 232]], a: { br: -112, an: -98, br2: -68, an2: -82 }, b: { br: -242, an: -100, br2: 62, an2: -80 }, sigue: 'E2',
+    detras: J => linea([[350, 0], mezcla(J.Mn, J.Mn2, 0.5)], '#c9d0dd', 3) + linea([mas(J.Mn, unidad(J.Mn2, J.Mn), 30), mas(J.Mn2, unidad(J.Mn, J.Mn2), 30)], '#6b7385', 10),
+    delante: () => texto(600, 400, 'Visto por detrás'),
+    dato: ['Recorrido', (p, J, k) => pct(k)],
+    fases: ['Arriba: brazos estirados', 'Baja la barra llevando los codos hacia abajo', 'Barra al pecho: aprieta', 'Sube despacio'],
+    como: ['Sentado, muslos sujetos bajo el rodillo.', 'Agarre algo más ancho que los hombros.', 'Lleva la barra al pecho bajando los codos hacia los costados.', 'Sube despacio hasta estirar los brazos.'] });
+  // Rotación del hombro vista desde arriba (codo pegado al costado).
+  const rotacion = { cerca: 'arriba', largos: { an: 125 } };
+  E.rotExterna = de(rotacion, { titulo: 'Rotación externa con goma', a: { an: -112 }, b: { an: -18 }, sigue: 'Mn',
+    delante: J => banda([150, 70], J.Mn) + texto(560, 410, 'Visto desde arriba'),
+    dato: ['Rotación externa', p => grados(p.an + 112)],
+    fases: ['Inicio: mano delante del abdomen', 'Gira el brazo llevando la mano hacia fuera', 'Fuera: mantén', 'Vuelve despacio'],
+    como: ['De pie, codo a 90° pegado al costado (puedes poner una toalla).', 'Goma anclada por el lado contrario.', 'Lleva la mano hacia fuera sin separar el codo.', 'Vuelve despacio.'] });
+  E.rotInterna = de(rotacion, { titulo: 'Rotación interna con goma', a: { an: -32 }, b: { an: -152 }, sigue: 'Mn',
+    delante: J => banda([640, 90], J.Mn) + texto(560, 410, 'Visto desde arriba'),
+    dato: ['Rotación interna', p => grados(-32 - p.an)],
+    fases: ['Inicio: mano hacia fuera', 'Lleva la mano hacia el abdomen', 'Dentro: mantén', 'Vuelve despacio'],
+    como: ['De pie, codo a 90° pegado al costado.', 'Goma anclada por el mismo lado del brazo que trabaja.', 'Lleva la mano hacia el abdomen sin separar el codo.', 'Vuelve despacio.'] });
+  E.rotTumbado = de(rotacion, { titulo: 'Rotación externa tumbado de lado', giro: -90, escala: 0.8, centro: [350, 250], largos: { an: 110 },
+    fondo: caja(120, 372, 470, 14, '#3b4252'), a: { an: -150 }, b: { an: -12 }, sigue: 'Mn',
+    delante: J => circulo(J.Mn, 18, '#262b36', 'stroke="#6b7385" stroke-width="6"') + texto(560, 60, 'Tumbado sobre el lado izquierdo,') + texto(560, 80, 'visto desde los pies'),
+    dato: ['Rotación externa', p => grados(p.an + 150)],
+    fases: ['Inicio: mancuerna junto al abdomen', 'Sube la mancuerna girando el brazo', 'Arriba: mantén', 'Baja despacio'],
+    como: ['Túmbate sobre el lado contrario al brazo que trabaja.', 'Codo a 90° pegado al costado.', 'Sube la mancuerna girando el brazo hacia fuera, sin separar el codo.', 'Baja despacio.'] });
+
+  // Antebrazo y mano de cerca.
+  const banco = (x, y, w) => caja(x, y, w, 30, '#4a5265') + caja(x + 20, y + 30, 16, 385 - y - 30) + suelo();
+  const lado = (t) => texto(560, 410, t);
+  const munecaPalmaArriba = { cerca: 'lado', puno: true, largos: { an: 280 }, fondo: banco(50, 292, 330),
+    base: { E: [90, 262], an: 0, palma: -1 }, sigue: 'Pu' };
+  E.curlMuneca = de(munecaPalmaArriba, { titulo: 'Curl de muñeca', a: { mu: 52 }, b: { mu: -48 },
+    delante: J => mancuerna(J.Pu, 90) + lado('Antebrazo derecho, palma hacia arriba'),
+    dato: ['Muñeca', p => p.mu <= 0 ? 'flexión ' + grados(p.mu) : 'extensión ' + grados(p.mu)],
+    fases: ['Abajo: muñeca extendida', 'Sube la mancuerna flexionando la muñeca', 'Arriba: aprieta', 'Baja despacio'],
+    como: ['Sentado, antebrazo apoyado en el banco o el muslo, palma hacia arriba.', 'La mano sobresale del borde.', 'Sube la mancuerna doblando solo la muñeca.', 'Baja hasta estirar.'] });
+  E.flexPalma = de(munecaPalmaArriba, { titulo: 'Flexión de muñeca apretando la palma', puno: false, a: { mu: 40, d1: 8, d2: 10, d3: 6 }, b: { mu: -38, d1: 28, d2: 34, d3: 24 },
+    delante: J => banda([620, 392], J.Mn) + lado('Antebrazo derecho, palma hacia arriba'),
+    dato: ['Muñeca', p => p.mu <= 0 ? 'flexión ' + grados(p.mu) : 'extensión ' + grados(p.mu)],
+    fases: ['Abajo: muñeca extendida', 'Flexiona la muñeca ahuecando la palma', 'Arriba: aprieta la palma', 'Baja despacio'],
+    como: ['Antebrazo apoyado, palma hacia arriba, goma sujeta por debajo.', 'Junta la base del pulgar y del meñique (ahueca la palma).', 'Flexiona la muñeca contra la goma manteniendo la palma ahuecada.', 'Baja despacio.'] });
+  E.curlDedos = de(munecaPalmaArriba, { titulo: 'Curl de dedos con barra', puno: false, a: { mu: 22, d1: -22, d2: -8, d3: -4 }, b: { mu: -6, d1: 78, d2: 92, d3: 58 },
+    sigue: 'F2', delante: J => circulo(mas(mezcla(J.F2, J.Mn, 0.4), J.nP, 18), 13, '#c9d0dd', 'stroke="#6b7385" stroke-width="4"') + lado('Antebrazo derecho, palma hacia arriba'),
+    dato: ['Flexión de los dedos', (p, J, k) => pct(k)],
+    fases: ['Barra en la punta de los dedos', 'Enrolla la barra cerrando los dedos', 'Puño cerrado: aprieta', 'Abre despacio'],
+    como: ['Sentado, antebrazos apoyados y palmas hacia arriba.', 'Deja rodar la barra hasta la punta de los dedos.', 'Ciérralos para subirla hasta la palma.', 'La muñeca apenas se mueve.'] });
+  E.colgarse = { titulo: 'Colgarse de la barra', cerca: 'lado', largos: { an: 250 },
+    base: { E: [300, 440], an: -90, mu: -90, palma: 1, t0: 30, t1: 20, t2: 10 }, a: { d1: 38, d2: 40, d3: 30 }, b: { d1: 74, d2: 82, d3: 66 },
+    detras: J => linea([[80, J.Mn[1] - 4], [640, J.Mn[1] - 4]], '#c9d0dd', 22),
+    delante: () => lado('Mano derecha agarrada a la barra'),
+    dato: ['Fuerza de agarre', (p, J, k) => pct(k)],
+    fases: ['Agárrate a la barra', 'Recoge los pies y cuélgate', 'Aguanta colgado', 'Apoya los pies'],
+    como: ['Agarra una barra alta con las palmas hacia delante.', 'Recoge los pies y quédate colgado.', 'Aprieta con todos los dedos, hasta las puntas.', 'Aguanta 20-40 segundos.'] };
+  E.pinza = { titulo: 'Pinza con disco', cerca: 'lado', largos: { an: 200 },
+    base: { E: [300, 10], an: 90, mu: 90, palma: 1, d1: 2, d2: 2, d3: 2 }, a: { t0: 26, t1: 6, t2: 4 }, b: { t0: 6, t1: -4, t2: 26 },
+    delante: J => caja(J.Mn[0] - 27, J.Mn[1] + 10, 16, 190, '#6b7385') + texto(J.Mn[0] - 70, J.Mn[1] + 170, 'disco', '#a3abba', 13) + lado('Mano derecha vista de lado'),
+    dato: ['Fuerza de pinza', (p, J, k) => pct(k)],
+    fases: ['Dedos junto al disco', 'Pinza el disco con el pulgar', 'Mantén apretando la punta del pulgar', 'Suelta despacio'],
+    como: ['Coge un disco por el borde, sin la palma.', 'Pulgar por un lado y los demás dedos por el otro.', 'Aprieta doblando la punta del pulgar.', 'Aguanta 15-30 segundos.'] };
+  const rotMartillo = (titulo, brazo, a, b) => ({ titulo, cerca: 'lado', puno: true, brazo, largos: { an: 280 },
+    fondo: brazo === -90 ? '' : banco(60, 292, 360),
+    base: { E: [130, 262], an: 0, mu: 0, palma: 1 }, a: { g: a }, b: { g: b },
+    delante: (J, p) => martilloLado(J.Pu, -90, 140 * Math.cos(rad(p.g))) + giroFrente(590, 130, p.g) + lado('Antebrazo derecho visto de lado'),
+    dato: [b < a ? 'Pronación' : 'Supinación', p => grados(p.g - a)] });
+  E.pronMartillo = de(rotMartillo('Pronación con martillo', -90, 0, -75), {
+    fases: ['Martillo vertical (pulgar arriba)', 'Gira el antebrazo hacia la palma abajo', 'Mantén', 'Vuelve despacio'],
+    como: ['Sentado, codo flexionado a 90° y apoyado.', 'Agarra el martillo por el mango, con la cabeza hacia arriba.', 'Gira el antebrazo hacia dentro (palma hacia abajo).', 'Vuelve despacio a la vertical.'] });
+  E.pronRecto = de(rotMartillo('Pronación con el codo estirado', 180, 0, -75), {
+    fases: ['Martillo vertical (pulgar arriba)', 'Gira el antebrazo hacia la palma abajo', 'Mantén', 'Vuelve despacio'],
+    como: ['Brazo estirado y apoyado en el banco.', 'Con el codo estirado el pronador redondo trabaja menos y el cuadrado se nota más.', 'Gira el antebrazo hacia la palma abajo.', 'Vuelve despacio.'] });
+  E.supMartillo = de(rotMartillo('Supinación con martillo', 180, -70, 70), {
+    fases: ['Inicio: palma hacia abajo', 'Gira el antebrazo hacia la palma arriba', 'Mantén', 'Vuelve despacio'],
+    como: ['Brazo estirado y apoyado: así el bíceps ayuda poco.', 'Agarra el martillo con la palma hacia abajo.', 'Gira el antebrazo hasta la palma hacia arriba.', 'Vuelve despacio.'] });
+  const colgando = { cerca: 'lado', puno: true, largos: { an: 210 }, base: { E: [330, 14], an: 90, palma: -1 }, sigue: 'Pu',
+    fondo: linea([[330, 0], [330, 14]], OSCURO, 66) };
+  E.desvCubital = de(colgando, { titulo: 'Desviación cubital con martillo', a: { mu: 82 }, b: { mu: 112 },
+    delante: (J, p) => martilloLado(J.Pu, p.mu + 90, 130) + texto(560, 410, 'Brazo derecho colgando, visto de lado'),
+    dato: ['Desviación cubital', p => grados(p.mu - 82)],
+    fases: ['Martillo detrás, cabeza abajo', 'Sube la cabeza del martillo hacia atrás', 'Arriba: mantén', 'Baja despacio'],
+    como: ['De pie con el brazo colgando.', 'Agarra el mango con la cabeza del martillo detrás de la mano.', 'Sube la cabeza llevando la muñeca hacia el lado del meñique.', 'El brazo no se mueve.'] });
+  E.desvRadial = de(colgando, { titulo: 'Desviación radial con martillo', a: { mu: 100 }, b: { mu: 66 },
+    delante: (J, p) => martilloLado(J.Pu, p.mu - 90, 130) + texto(560, 410, 'Brazo derecho colgando, visto de lado'),
+    dato: ['Desviación radial', p => grados(100 - p.mu)],
+    fases: ['Martillo delante, cabeza abajo', 'Sube la cabeza del martillo hacia delante', 'Arriba: mantén', 'Baja despacio'],
+    como: ['De pie con el brazo colgando.', 'Agarra el mango con la cabeza del martillo delante de la mano.', 'Sube la cabeza llevando la muñeca hacia el lado del pulgar.', 'El brazo no se mueve.'] });
+  const munecaPalmaAbajo = { cerca: 'lado', puno: true, largos: { an: 280 }, fondo: banco(50, 292, 330),
+    base: { E: [90, 262], an: 0, palma: 1 }, sigue: 'Pu', a: { mu: 52 }, b: { mu: -42 },
+    dato: ['Muñeca', p => p.mu <= 0 ? 'extensión ' + grados(p.mu) : 'flexión ' + grados(p.mu)],
+    fases: ['Abajo: muñeca flexionada', 'Sube la mancuerna extendiendo la muñeca', 'Arriba: aprieta', 'Baja despacio'] };
+  E.extMuneca = de(munecaPalmaAbajo, { titulo: 'Extensión de muñeca con mancuerna',
+    delante: J => mancuerna(J.Pu, 90) + lado('Antebrazo derecho, palma hacia abajo'),
+    como: ['Sentado, antebrazo apoyado con la palma hacia abajo.', 'La mano sobresale del borde.', 'Sube la mancuerna extendiendo la muñeca.', 'Baja despacio.'] });
+  E.extMunecaCubital = de(munecaPalmaAbajo, { titulo: 'Extensión de muñeca hacia el lado cubital',
+    delante: J => mancuerna(J.Pu, 90) + lado('Antebrazo derecho, palma hacia abajo'),
+    como: ['Sentado, antebrazo apoyado con la palma hacia abajo.', 'Agarra la mancuerna por el lado del meñique.', 'Sube extendiendo la muñeca y llevándola hacia el meñique.', 'Baja despacio.'] });
+  // Dedos de cerca: mano apoyada en la mesa, palma abajo.
+  const dedoArriba = { cerca: 'lado', largos: { an: 280 }, fondo: banco(40, 292, 620),
+    base: { E: [90, 262], an: 0, mu: 2, palma: 1, o1: 4, o2: 2, o3: 0, t0: 6, t1: 2, t2: 2 }, a: { d1: 8, d2: 4, d3: 2 }, b: { d1: -30, d2: -4, d3: -2 }, sigue: 'F3',
+    delante: J => banda([640, 292], J.F3),
+    dato: ['Extensión del dedo', p => grados(8 - p.d1)],
+    fases: ['Dedos apoyados', 'Levanta el dedo contra la goma', 'Arriba: mantén', 'Baja despacio'] };
+  E.extIndice = de(dedoArriba, { titulo: 'Extensión del índice con goma',
+    delante: J => banda([640, 292], J.F3) + lado('Mano derecha vista por el lado del pulgar'),
+    como: ['Mano apoyada en la mesa, palma abajo.', 'Goma alrededor del índice, sujeta por delante.', 'Levanta solo el índice.', 'Baja despacio.'] });
+  E.extMenique = de(dedoArriba, { titulo: 'Extensión del meñique con goma', sinPulgar: true,
+    delante: J => banda([640, 292], J.F3) + lado('Mano derecha vista por el lado del meñique'),
+    como: ['Mano apoyada en la mesa, palma abajo.', 'Goma alrededor del meñique, sujeta por delante.', 'Levanta solo el meñique (sepáralo un poco del anular).', 'Baja despacio.'] });
+  E.pulgarAtras = de(dedoArriba, { titulo: 'Pulgar hacia atrás con goma', fondo: banco(40, 292, 340), base: { E: [90, 262], an: 0, mu: 4, palma: 1, d1: 8, d2: 4, d3: 2 },
+    a: { t0: 34, t1: 18, t2: 18 }, b: { t0: -38, t1: -8, t2: -12 }, sigue: 'P3',
+    delante: J => banda([470, 405], J.P3) + lado('Mano derecha vista por el lado del pulgar'),
+    dato: ['Pulgar hacia atrás', (p, J, k) => pct(k)],
+    fases: ['Pulgar junto a la palma', 'Lleva el pulgar hacia atrás y arriba', 'Arriba: mantén', 'Vuelve despacio'],
+    como: ['Mano apoyada en el borde de la mesa, palma abajo.', 'Goma en la punta del pulgar, sujeta por debajo.', 'Lleva el pulgar hacia atrás (hacia el dorso), estirándolo entero.', 'Vuelve despacio.'] });
+  // Mano vista por el dorso (pulgar a la izquierda).
+  const dorso = { cerca: 'frente', largos: { an: 230 }, base: { W: [350, 300] } };
+  const anillo = (a, b) => linea([a, b], '#3fbf8f', 6) + circulo(a, 6, '#3fbf8f') + circulo(b, 6, '#3fbf8f');
+  E.abrirDedos = de(dorso, { titulo: 'Abrir los dedos contra una goma', a: { sep: 0 }, b: { sep: 13 },
+    delante: J => linea([0, 1, 2, 3].map(i => mezcla(J['B' + i], J['Q' + i], 0.7)), '#3fbf8f', 6) + texto(570, 410, 'Mano derecha vista por el dorso'),
+    dato: ['Apertura de los dedos', (p, J, k) => pct(k)],
+    fases: ['Dedos juntos y rectos', 'Abre y estira los dedos contra la goma', 'Abiertos: mantén', 'Cierra despacio'],
+    como: ['Pon una goma alrededor de los cinco dedos estirados.', 'Ábrelos todo lo que puedas, manteniéndolos estirados.', 'Mantén un segundo.', 'Cierra despacio.'] });
+  E.separarPulgar = de(dorso, { titulo: 'Separar el pulgar con goma', a: { ta: -102, tb: 8, tc: 6 }, b: { ta: -168, tb: 4, tc: 4 }, sigue: 'P3',
+    delante: J => anillo(mezcla(J.B0, J.Q0, 0.35), mezcla(J.P1, J.P2, 0.6)) + texto(570, 410, 'Mano derecha vista por el dorso'),
+    dato: ['Separación del pulgar', (p, J, k) => pct(k)],
+    fases: ['Pulgar junto al índice', 'Separa el pulgar contra la goma', 'Separado: mantén', 'Vuelve despacio'],
+    como: ['Goma alrededor del pulgar y del índice.', 'Separa el pulgar de la mano, alejándolo del índice.', 'Mantén un segundo.', 'Vuelve despacio.'] });
+  E.extPulgar = de(dorso, { titulo: 'Extender el pulgar con goma', a: { ta: -112, tb: 46, tc: 20 }, b: { ta: -128, tb: 0, tc: 2 }, sigue: 'P3',
+    delante: J => anillo(mezcla(J.B0, J.Q0, 0.35), mezcla(J.P2, J.P3, 0.4)) + texto(570, 410, 'Mano derecha vista por el dorso'),
+    dato: ['Extensión del pulgar', (p, J, k) => pct(k)],
+    fases: ['Pulgar doblado hacia la palma', 'Estira el pulgar contra la goma', 'Estirado: mantén', 'Vuelve despacio'],
+    como: ['Goma alrededor del pulgar y del índice.', 'Parte con el pulgar doblado por su base.', 'Estíralo hacia fuera, sobre todo desde la base.', 'Vuelve despacio.'] });
+
   // ───────── Músculo principal de cada ejercicio ─────────
   // a: puntos por los que pasa el músculo en la figura [segmento, fracción, desplazamiento]
   const M = (ex, w, fib, a, porque, nota, profundo) => ({ ex, w, fib, a, porque, nota, profundo });
@@ -369,7 +646,39 @@
     flexlargodedos: M('toalla', 22, 'penna', [['pi', 0.25, 20], ['pi', 0.95, 26], ['pie', 0.12, 22], ['pie', 0.9, 20], ['dd', 0.92, 9]], '<b>Flexiona los dedos</b> incluida la falange distal, donde se inserta.', 'Trabaja junto con el flexor corto de los dedos.'),
     flexlargo1: M('gordoBanda', 20, 'penna', [['pi', 0.4, 18], ['pi', 0.95, 26], ['pie', 0.15, 22], ['pie', 0.95, 18], ['dd', 0.9, 9]], '<b>Flexión del dedo gordo</b> hasta la falange distal, que solo él puede mover.', 'Ayuda el flexor corto del primer dedo.'),
     flexcortodedos: M('dedosCortos', 26, 'largo', [['pie', -0.14, 24], ['pie', 0.48, 29], ['dd', 0.45, 11]], '<b>Flexión plantar de los dedos 2-5</b> desde la planta del pie.', 'El flexor largo de los dedos también actúa; no se pueden separar del todo.'),
-    flexcorto1: M('gordoSuelo', 22, 'largo', [['pie', 0.36, 25], ['pie', 0.7, 25], ['dd', 0.15, 10]], '<b>Flexión plantar del primer dedo</b> por su base, sin doblar la punta.', 'El flexor largo del primer dedo también ayuda.')
+    flexcorto1: M('gordoSuelo', 22, 'largo', [['pie', 0.36, 25], ['pie', 0.7, 25], ['dd', 0.15, 10]], '<b>Flexión plantar del primer dedo</b> por su base, sin doblar la punta.', 'El flexor largo del primer dedo también ayuda.'),
+
+    // Miembro superior
+    deltoides: M('elevLateral', 42, 'abanico', [['br', 0.5, 2], ['br', 0.22, 16], ['br', -0.02, 20], ['hom', 0.3, -10]], 'Separar el brazo es <b>abducción</b>, la función de la porción acromial, que es la que más trabaja aquí.', 'Ayuda el supraespinoso, sobre todo al principio del movimiento.'),
+    supraesp: M('elevCorta', 18, 'abanico', [['hom', 0.85, -6], ['hom', 0.45, -12], ['br', 0.04, 10]], 'Inicia la <b>abducción</b>: en los primeros grados trabaja más que el deltoides.', 'El deltoides trabaja a la vez. Está debajo del trapecio y del acromion.', true),
+    infraesp: M('rotExterna', 30, 'abanico', [['hom', 0.62, -44], ['hom', 0.3, -40], ['hom', 0.04, -16]], 'Llevar la mano hacia fuera con el codo pegado es <b>rotación externa</b>, su función.', 'Ayudan el redondo menor y la porción espinal del deltoides.'),
+    redmenor: M('rotTumbado', 18, 'largo', [['hom', 0.42, -56], ['hom', 0.2, -46], ['hom', 0.02, -20]], 'Subir la mancuerna con el codo pegado es <b>rotación externa</b> contra la gravedad.', 'El infraespinoso trabaja a la vez; no se pueden separar del todo.'),
+    subesc: M('rotInterna', 26, 'abanico', [['hom', 0.6, -22], ['hom', 0.3, -10], ['hom', 0.02, 10]], 'Llevar la mano hacia el abdomen con el codo pegado es <b>rotación interna</b>, su función.', 'Está entre la escápula y las costillas. Ayudan el redondo mayor y el dorsal ancho.', true),
+    redmayor: M('jalon', 22, 'largo', [['hom2', 0.4, -82], ['hom2', 0.12, -52], ['br2', 0.16, 6]], 'Bajar los brazos desde arriba hacia el costado es <b>aducción y extensión</b>, dos de sus funciones.', 'Trabaja junto con el dorsal ancho, que hace el mismo movimiento.'),
+    coracobr: M('cruce', 14, 'largo', [['hom', 0.22, 14], ['br', 0.22, -8], ['br', 0.5, -7]], 'Llevar el brazo hacia delante y hacia dentro es <b>flexión y aducción</b>, sus funciones.', 'El pectoral mayor hace casi todo el trabajo. El coracobraquial está en profundidad.', true),
+    bicepsbraq: M('curl', 26, 'largo', [['br', 0.02, -14], ['br', 0.5, -18], ['br', 0.95, -13], ['an', 0.14, -9]], 'Con la palma hacia delante hace sus dos funciones en el codo: <b>flexión y supinación</b>.', 'Ayudan el braquial anterior y el braquiorradial.'),
+    braquial: M('curlInvertido', 22, 'largo', [['br', 0.45, -8], ['br', 0.92, -12], ['an', 0.1, -7]], 'Con la palma hacia abajo el bíceps queda en desventaja y el <b>braquial</b> hace la mayor parte de la <b>flexión de codo</b>.', 'Ayuda el braquiorradial. Queda debajo del bíceps.', true),
+    triceps: M('extNuca', 28, 'penna', [['br', -0.02, 12], ['br', 0.5, 16], ['br', 0.95, 12], ['an', 0.04, 8]], '<b>Extensión de codo</b> con el brazo arriba: así la cabeza larga, que cruza el hombro, queda estirada.', 'Trabajan las tres cabezas. Ayuda el ancóneo.'),
+    anconeo: M('jalonTriceps', 14, 'abanico', [['an', 0.24, 7], ['an', 0.04, 9], ['br', 0.94, 9]], '<b>Extensión de codo</b>: al final del recorrido ayuda al tríceps.', 'El tríceps hace casi todo el trabajo; el ancóneo es pequeño y no se puede aislar.'),
+    pronredondo: M('pronMartillo', 22, 'largo', [['an', -0.04, 14], ['an', 0.22, 6], ['an', 0.46, -6]], 'Girar el antebrazo hacia la palma abajo es <b>pronación</b>. Con el codo flexionado trabaja más.', 'Ayuda el pronador cuadrado.'),
+    palmarmayor: M('curlMuneca', 22, 'penna', [['an', 0.0, -16], ['an', 0.45, -22], ['an', 0.92, -14], ['mn', 0.3, -12]], 'Subir la mancuerna con la palma arriba es <b>flexión de muñeca</b>.', 'Trabajan a la vez el palmar menor y el cubital anterior.'),
+    palmarmenor: M('flexPalma', 12, 'largo', [['an', 0.0, -14], ['an', 0.4, -20], ['an', 0.9, -14], ['mn', 0.55, -16]], '<b>Flexión de muñeca</b> tensando la aponeurosis palmar, que es donde se inserta.', 'No todo el mundo lo tiene. Trabajan a la vez los demás flexores de la muñeca.'),
+    cubant: M('desvCubital', 22, 'penna', [['an', -0.02, 18], ['an', 0.45, 22], ['an', 0.95, 18], ['mn', 0.2, 16]], 'Llevar la muñeca hacia el meñique es <b>desviación cubital</b>, una de sus funciones.', 'Ayuda el cubital posterior.'),
+    flexsup: M('curlDedos', 24, 'penna', [['an', 0.02, -16], ['an', 0.5, -24], ['an', 0.96, -16], ['mn', 0.55, -14], ['f1', 0.6, -9], ['f2', 0.3, -7]], 'Cerrar los dedos sobre la barra es <b>flexión</b> de muñeca, metacarpofalángicas e interfalángicas proximales.', 'El flexor profundo trabaja a la vez.'),
+    flexprof: M('colgarse', 22, 'penna', [['an', 0.06, 15], ['an', 0.45, 19], ['an', 0.95, 13], ['mn', 0.5, 13], ['f1', 0.5, 8], ['f3', 0.3, 6]], 'Colgarse exige apretar <b>hasta la punta de los dedos</b>: solo el flexor profundo flexiona las falanges distales.', 'Trabaja junto con el flexor superficial. Está en profundidad.', true),
+    flexlargopulgar: M('pinza', 16, 'penna', [['an', 0.3, 14], ['an', 0.85, 12], ['mn', 0.12, 16], ['p1', 0.5, 8], ['p3', 0.4, 6]], 'Apretar con la punta del pulgar es <b>flexión</b> de su interfalángica, que solo mueve este músculo.', 'Está en profundidad, en la cara anterior del antebrazo.', true),
+    proncuadrado: M('pronRecto', 34, 'paralelo', [['an', 0.85, 26], ['an', 0.85, 0], ['an', 0.85, -26]], 'Girar la palma hacia abajo es <b>pronación</b>. Con el codo estirado el pronador redondo pierde ventaja.', 'Trabaja a la vez el pronador redondo. Está en profundidad, junto a la muñeca.', true),
+    braquiorradial: M('curlMartillo', 20, 'largo', [['br', 0.62, -2], ['br', 0.95, -12], ['an', 0.45, -10], ['an', 0.96, -6]], 'Con el pulgar hacia arriba (semipronación) la <b>flexión de codo</b> carga mucho al braquiorradial.', 'Ayudan el bíceps y el braquial.'),
+    primerradial: M('extMuneca', 20, 'largo', [['an', -0.06, -16], ['an', 0.4, -22], ['an', 0.92, -14], ['mn', 0.18, -12]], 'Subir la mancuerna con la palma abajo es <b>extensión de muñeca</b>.', 'Trabajan a la vez el segundo radial y el cubital posterior.'),
+    segundoradial: M('desvRadial', 20, 'largo', [['an', 0.0, -18], ['an', 0.45, -24], ['an', 0.95, -16], ['mn', 0.25, -12]], 'Llevar la muñeca hacia el pulgar es <b>desviación radial</b>, junto con la extensión.', 'Ayudan el primer radial y el palmar mayor.'),
+    supinador: M('supMartillo', 22, 'paralelo', [['an', -0.02, -18], ['an', 0.1, 0], ['an', 0.22, 18]], 'Girar la palma hacia arriba con el codo estirado es <b>supinación</b> sin ayuda del bíceps.', 'Con el codo flexionado el bíceps haría casi todo. Está en profundidad.', true),
+    extcomun: M('abrirDedos', 30, 'penna', [['an', 0.05, 4], ['an', 0.55, 0], ['an', 0.98, -2], ['mn', 0.55, 0], ['q1', 0.6, 0]], 'Abrir y estirar los dedos es <b>extensión y abducción</b> de los dedos 2.º a 5.º', 'Ayudan el extensor del índice y el del meñique.'),
+    extmenique: M('extMenique', 14, 'largo', [['an', 0.04, -16], ['an', 0.5, -20], ['an', 0.95, -16], ['mn', 0.6, -14], ['f1', 0.5, -8], ['f2', 0.6, -6]], 'Levantar el meñique es <b>extensión</b> de sus articulaciones.', 'El extensor común de los dedos trabaja a la vez.'),
+    cubpost: M('extMunecaCubital', 20, 'penna', [['an', 0.02, -14], ['an', 0.5, -20], ['an', 0.95, -14], ['mn', 0.3, -12]], 'Extender la muñeca hacia el meñique une sus dos funciones: <b>extensión y desviación cubital</b>.', 'Ayudan los radiales y el extensor común.'),
+    ablargopulgar: M('separarPulgar', 22, 'penna', [['an', 0.3, 10], ['an', 0.65, -4], ['an', 0.96, -22], ['p1', 0.1, -2]], 'Separar el pulgar es la <b>abducción</b> de su articulación en silla de montar.', 'Ayuda el extensor corto del pulgar.'),
+    extcortopulgar: M('extPulgar', 16, 'largo', [['an', 0.55, 2], ['an', 0.9, -16], ['p1', 0.3, -6], ['p2', 0.1, -4]], 'Estirar el pulgar desde la base es <b>extensión</b> de la silla de montar y la metacarpofalángica.', 'El extensor largo del pulgar trabaja a la vez.'),
+    extlargopulgar: M('pulgarAtras', 16, 'largo', [['an', 0.35, -16], ['an', 0.85, -18], ['mn', 0.08, -18], ['p1', 0.6, -7], ['p3', 0.3, -5]], 'Llevar el pulgar hacia atrás estirándolo entero es <b>extensión</b> de la metacarpofalángica y la interfalángica.', 'Ayuda el extensor corto del pulgar.'),
+    extindice: M('extIndice', 14, 'largo', [['an', 0.5, -14], ['an', 0.92, -18], ['mn', 0.5, -14], ['f1', 0.5, -8], ['f2', 0.6, -6]], 'Levantar el índice es <b>extensión</b> de sus articulaciones.', 'El extensor común de los dedos trabaja a la vez.')
   };
 
   // ───────── Pantalla ─────────
@@ -431,6 +740,7 @@
     o += ex.fondo || '';
     if (ex.detras) o += ex.detras(J, p, k);
     if (ex.tobillo) o += linea([J.K, J.A], '#8d97ab', ex.anchos.pi) + pieDeFrente(J, p.gp);
+    else if (ex.cerca) o += figuraMano(J, p, ex);
     else o += figura(J, p, ex);
     if (ex.delante) o += ex.delante(J, p, k);
     const musculo = dibujarMusculo(J, p, def, trabajo);
@@ -492,7 +802,8 @@
   function cerrar() { if (capa.hidden) return; capa.hidden = true; $('verEjercicio').focus(); }
 
   window.Ejercicios = {
-    titulo: id => id === 'gmax' ? 'hip thrust' : E[MUSCULO[id].ex].titulo.toLowerCase(),
+    tiene: id => id === 'gmax' || !!MUSCULO[id],
+    titulo: id =>id === 'gmax' ? 'hip thrust' : E[MUSCULO[id].ex].titulo.toLowerCase(),
     abrir(m) {
       if (m.id === 'gmax') { window.HipThrust(); return; }
       preparar(m);

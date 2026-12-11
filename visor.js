@@ -37,9 +37,30 @@ window.Visor = (function () {
   const cerca = (p, lista) => Math.sqrt(lista.reduce((m, q) => Math.min(m, p.distanceToSquared(q)), Infinity));
 
   const matHueso = new THREE.MeshStandardMaterial({ color: 0xe6d9bc, roughness: 0.75, transparent: true });
-  const HUESOS = ['coxal', 'sacro', 'coccix', 'l5', 'femur', 'rotula', 'tibia', 'perone', 'talo', 'calcaneo', 'navicular', 'cuboides', 'cun1', 'cun2', 'cun3', 'sesamoideos',
-    'mt1', 'mt2', 'mt3', 'mt4', 'mt5', 'fp1', 'fp2', 'fp3', 'fp4', 'fp5', 'fm2', 'fm3', 'fm4', 'fm5', 'fd1', 'fd2', 'fd3', 'fd4', 'fd5'];
-  HUESOS.forEach(id => mundo.add(new THREE.Mesh(geometria(id), matHueso)));
+  // Huesos de cada región. Los del miembro superior están en otro archivo, que se carga solo al abrir un músculo de esa región.
+  const dedos5 = (fp, fm, fd) => [1, 2, 3, 4, 5].flatMap(d => [fp + d, ...(d > 1 ? [fm + d] : []), fd + d]);
+  const REGION = {
+    inferior: { texto: 'Huesos del miembro inferior derecho', huesos: ['coxal', 'sacro', 'coccix', 'l5', 'femur', 'rotula', 'tibia', 'perone', 'talo', 'calcaneo',
+      'navicular', 'cuboides', 'cun1', 'cun2', 'cun3', 'sesamoideos', 'mt1', 'mt2', 'mt3', 'mt4', 'mt5', ...dedos5('fp', 'fm', 'fd')] },
+    superior: { texto: 'Huesos del miembro superior derecho', archivo: 'datos/mallas-superior.js', prueba: 'humero',
+      huesos: ['clavicula', 'escapula', 'humero', 'radio', 'cubito', 'escafoides', 'semilunar', 'piramidal', 'pisiforme', 'trapecio', 'trapezoide', 'grande', 'ganchoso',
+        'mc1', 'mc2', 'mc3', 'mc4', 'mc5', ...dedos5('mfp', 'mfm', 'mfd')] },
+  };
+  const regionDe = m => REGION[m.region ? m.region.id : 'inferior'];
+  function esqueleto(r) {
+    if (!r.grupo) { r.grupo = new THREE.Group(); r.huesos.forEach(id => r.grupo.add(new THREE.Mesh(geometria(id), matHueso))); mundo.add(r.grupo); }
+    Object.values(REGION).forEach(x => { if (x.grupo) x.grupo.visible = x === r; });
+  }
+  // Carga (una sola vez) el archivo de mallas de una región.
+  function cargar(r) {
+    if (!r.archivo || MALLAS[r.prueba]) return Promise.resolve();
+    return r.cargando || (r.cargando = new Promise((bien, mal) => {
+      const s = document.createElement('script');
+      s.src = r.archivo; s.onload = bien;
+      s.onerror = () => { r.cargando = null; s.remove(); mal(); };
+      document.head.appendChild(s);
+    }));
+  }
 
   // ───────── Fibras ─────────
   // Ejes principales de una nube de puntos (iteración de potencias).
@@ -303,7 +324,8 @@ window.Visor = (function () {
       const texto = lado === 'o' ? m.eo : m.ei;
       const modelo = mallasZona[lado], anadida = mallasZona[lado + 'a'];
       if (texto && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${texto}`, lado, puntoDe(modelo)));
-      if (anadida && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${m.id === 'gmax' ? 'sacro' : '4.º dedo'}`, lado, puntoDe(anadida)));
+      const textoAnadida = (lado === 'o' ? m.eoa : m.eia) || (m.id === 'gmax' ? 'sacro' : '4.º dedo');
+      if (anadida && modelo) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${textoAnadida}`, lado, puntoDe(anadida)));
       if (texto && !modelo && anadida) etiquetas.push(etiqueta(`${nombreLado[lado]} · ${texto}`, lado, puntoDe(anadida)));
     }
     (m.etiquetas || []).forEach(d => etiquetas.push(etiqueta(d.texto, d.zona, puntoDe(mallasZona[d.zona],
@@ -459,7 +481,7 @@ window.Visor = (function () {
     actual.musculos.forEach(x => x.malla.geometry.setDrawRange(0, Math.ceil(x.triangulos * crecido) * 3));
     matHueso.opacity = casillas.translucido.checked ? 0.38 : 1;
     matHueso.depthWrite = !casillas.translucido.checked;
-    fase.textContent = s < 1 ? 'Huesos del miembro inferior derecho' : s < 3 ? '1 · Origen' : s < 5 ? '2 · Inserción'
+    fase.textContent = s < 1 ? regionDe(actual.m).texto : s < 3 ? '1 · Origen' : s < 5 ? '2 · Inserción'
                      : s < 8 ? '3 · El músculo va del origen a la inserción' : actual.m.n + ': gíralo para explorarlo';
   }
 
@@ -485,24 +507,43 @@ window.Visor = (function () {
     renderer.render(mundo, camara);
     pintarEtiquetas();
   }
-  (function bucle() { if (escena.offsetParent !== null && !document.querySelector('main').inert) cuadro(); requestAnimationFrame(bucle); })();
+  let pedido = null;   // músculo que se está cargando
+  (function bucle() { if (!pedido && escena.offsetParent !== null && !document.querySelector('main').inert) cuadro(); requestAnimationFrame(bucle); })();
+
+  function presentar(m) {
+    ajustar();
+    esqueleto(regionDe(m));
+    montar(m);
+    casillas.translucido.checked = !!m.translucido;
+    const [g, a] = VISTAS[m.vista];
+    cam.giro = g + 0.35; cam.alto = a; cam.distancia = distanciaPara(g, a); cam.centro.copy(actual.caja.getCenter(new V3()));
+    destino = null;
+    repetir();
+    cuadro();
+  }
+  let fijarDespues = null;
+  function fijar(t, vista) {
+    fija = t;
+    if (vista) { const [g, a] = VISTAS[vista]; cam.giro = g; cam.alto = a; cam.distancia = distanciaPara(g, a); }
+    cuadro();
+  }
 
   return {
     mostrar(m) {
-      ajustar();
-      montar(m);
-      casillas.translucido.checked = !!m.translucido;
-      const [g, a] = VISTAS[m.vista];
-      cam.giro = g + 0.35; cam.alto = a; cam.distancia = distanciaPara(g, a); cam.centro.copy(actual.caja.getCenter(new V3()));
-      destino = null;
-      repetir();
-      cuadro();
+      const r = regionDe(m);
+      if (!r.archivo || MALLAS[r.prueba]) { pedido = null; presentar(m); return; }
+      // Primera vez en esta región: se carga su archivo y mientras tanto no se dibuja nada.
+      pedido = m;
+      renderer.clear();
+      if (actual) actual.etiquetas.forEach(e => { e.div.style.opacity = e.linea.style.opacity = e.marca.style.opacity = 0; });
+      fase.textContent = 'Cargando el modelo 3D…';
+      cargar(r).then(() => {
+        if (pedido !== m) return;
+        pedido = null; presentar(m);
+        if (fijarDespues) { fijar(...fijarDespues); fijarDespues = null; }
+      }, () => { if (pedido === m) fase.textContent = 'No se ha podido cargar el modelo 3D. Comprueba la conexión y vuelve a entrar.'; });
     },
     // Solo para comprobaciones: detiene la animación en un instante y una vista.
-    fijar(t, vista) {
-      fija = t;
-      if (vista) { const [g, a] = VISTAS[vista]; cam.giro = g; cam.alto = a; cam.distancia = distanciaPara(g, a); }
-      cuadro();
-    }
+    fijar(t, vista) { if (pedido) fijarDespues = [t, vista]; else fijar(t, vista); }
   };
 })();
