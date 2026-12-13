@@ -48,9 +48,10 @@
     .region b { font-size:22px; line-height:1.25; }
     .region span { color:var(--suave); font-size:14px; }
     .region .ir { margin-top:auto; font-weight:600; }
+    .region img { align-self:center; height:300px; width:auto; margin:14px 0 8px; pointer-events:none; }
     #volverInicio { margin-bottom:14px; }
     @media (max-width:900px) { .columnas { grid-template-columns:1fr; } }
-    @media (max-width:600px) { #portada { padding:22px 14px; } #portada h1 { font-size:26px; } .regiones { grid-template-columns:1fr; } }
+    @media (max-width:600px) { #portada { padding:22px 14px; } #portada h1 { font-size:26px; } .regiones { grid-template-columns:1fr; } .region img { height:220px; } }
     @media (prefers-reduced-motion:reduce) { .despliegue, .flecha { transition:none; } }
   `;
   document.head.appendChild(estilo);
@@ -84,7 +85,8 @@
     caja.innerHTML = `<h1>Anatomía</h1>
       <p class="sub">Elige una región.</p>
       <div class="regiones">${REGIONES.map(r => `<button class="region" data-region="${r.id}">
-        <b>${r.n}</b><span>${r.grupos.length} grupos musculares · ${r.musculos.length} músculos</span><span class="ir">Entrar →</span>
+        <b>${r.n}</b><span>${r.grupos.length} grupos musculares · ${r.musculos.length} músculos</span>
+        <img src="img/${r.id}.png?v=1" alt=""><span class="ir">Entrar →</span>
       </button>`).join('')}</div>
       ${PIE}`;
     caja.querySelectorAll('[data-region]').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.region; }));
