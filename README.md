@@ -26,7 +26,7 @@ App web para estudiar la musculatura del miembro inferior (40 músculos; el bíc
 - **▶ Ver ejercicio** abre una animación con el músculo resaltado, una barra de trabajo, cómo se hace y por qué trabaja ese músculo.
 - Tiene **Pausa** y **Cámara lenta**. Se cierra con **Volver a la anatomía** o con Escape.
 
-**Volver:** **← Volver** lleva a la región del músculo; también sirve el botón "atrás" del navegador.
+**Volver:** **← Volver** lleva a la región del músculo; también sirve el botón "atrás" del navegador. 
 
 ## Contenido
 
