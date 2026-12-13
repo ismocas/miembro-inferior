@@ -1,6 +1,6 @@
 # Anatomía
 
-App web para estudiar la musculatura del miembro inferior (40 músculos) y del miembro superior (30 músculos): dónde se originan y se insertan (en 3D), qué función tienen y un ejercicio animado que los trabaja.
+App web para estudiar la musculatura del miembro inferior (40 músculos; el bíceps femoral y el gastrocnemio, separados por cabezas) y del miembro superior (30 músculos; el bíceps braquial y el tríceps, separados por cabezas): dónde se originan y se insertan (en 3D), qué función tienen y un ejercicio animado que los trabaja.
 
 **Abrir la app:** `index.html` (en GitHub Pages, la dirección del sitio). También funciona sin internet: descarga la carpeta y haz doble clic en `index.html`.
 

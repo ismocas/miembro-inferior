@@ -261,7 +261,7 @@
   // Panel con el antebrazo visto de frente para la pronación y la supinación (g: grados, 0 = pulgar arriba).
   const giroFrente = (x, y, g) => `<g transform="translate(${x} ${y})">${caja(-82, -112, 164, 196, '#222734')}<circle r="30" fill="${CLARO}"/>
     <g transform="rotate(${g.toFixed(1)})"><rect x="-6" y="-84" width="12" height="84" rx="4" fill="#c9d0dd"/><rect x="-28" y="-104" width="56" height="24" rx="6" fill="#6b7385"/></g>
-    ${texto(0, 60, 'Antebrazo visto de frente', '#a3abba', 12)}${texto(0, 76, g < -8 ? 'pronación' : g > 8 ? 'supinación' : 'neutro', '#e4e8f0', 13)}</g>`;
+    ${texto(0, 60, 'Antebrazo · visión anterior', '#a3abba', 12)}${texto(0, 76, g < -8 ? 'pronación' : g > 8 ? 'supinación' : 'neutro', '#e4e8f0', 13)}</g>`;
   const martilloLado = (c, ang, largo) => { const u = dir(ang); return linea([c, mas(c, u, largo)], '#c9d0dd', 11) + linea([mas(c, u, largo - 6), mas(c, u, largo + 18)], '#6b7385', 30); };
   const pesa = (c, r = 13) => circulo(c, r + 9, '#262b36', 'stroke="#6b7385" stroke-width="6"') + circulo(c, 5, '#e4e8f0');
 
@@ -443,7 +443,7 @@
     base: { H: [322, 315], H2: [378, 315], K: [312, 342], K2: [388, 342], pi: -90, pi2: -90, pie: 180, pie2: 0 },
     a: { pi: -92 }, b: { pi: -54 },
     detras: J => `<ellipse cx="350" cy="322" rx="78" ry="42" fill="#7b859a"/>` + linea([J.H, J.K], '#8d97ab', 40) + linea([J.H2, J.K2], '#7b859a', 40),
-    delante: J => banda([185, J.A[1] - 4], J.A) + texto(350, 40, 'Tumbado boca abajo, visto desde los pies'),
+    delante: J => banda([185, J.A[1] - 4], J.A) + texto(350, 40, 'Tumbado boca abajo · visión inferior (desde los pies)'),
     dato: ['Rotación externa', p => grados(p.pi + 92)], sigue: 'A',
     fases: ['Inicio: pierna vertical', 'Lleva el pie hacia dentro: la cadera rota hacia fuera', 'Mantén con la pelvis apoyada', 'Vuelve despacio'],
     como: ['Túmbate boca abajo y flexiona la rodilla a 90°.', 'Banda en el tobillo, anclada por fuera.', 'Lleva el pie hacia el otro lado sin despegar la pelvis.', 'Controla la vuelta.'] };
@@ -516,6 +516,9 @@
     dato: ['Flexión de rodilla', p => grados(p.pi - 180)], sigue: 'A',
     fases: ['Rodillas estiradas', 'Flexiona las rodillas', 'Arriba: aprieta', 'Baja despacio'],
     como: ['Túmbate boca abajo con el rodillo sobre el tobillo.', 'Pelvis pegada al banco.', 'Lleva los talones hacia los glúteos.', 'Baja frenando.'] };
+  E.curlPuntaFuera = de(E.curlTumbado, { titulo: 'Curl femoral tumbado con la punta del pie hacia fuera',
+    delante: J => E.curlTumbado.delante(J) + texto(560, 60, 'Punta del pie girada hacia fuera'),
+    como: ['Túmbate boca abajo con el rodillo sobre el tobillo.', 'Gira la pierna para que la punta del pie mire hacia fuera.', 'Lleva el talón hacia el glúteo manteniendo ese giro.', 'Baja frenando.'] });
   E.rumano = { titulo: 'Peso muerto rumano', ancla: ['A', [360, 370]], fondo: suelo(),
     base: { br: 90, an: 90 }, a: { tr: -90, mu: 90, pi: 90 }, b: { tr: -8, mu: 68, pi: 96 }, invertir: true,
     delante: J => circulo(J.W, 34, '#262b36', 'stroke="#6b7385" stroke-width="6" opacity=".9"') + circulo(J.W, 7, '#e4e8f0'),
@@ -527,7 +530,7 @@
     dato: ['Inclinación hacia delante', p => grados(p.mu - 90)],
     fases: ['Inicio: de rodillas, erguido', 'Bajada lenta: los isquiotibiales frenan la caída', 'Punto más bajo que puedas controlar', 'Vuelve (ayúdate con las manos si hace falta)'],
     como: ['De rodillas con los tobillos sujetos.', 'Cuerpo recto de rodillas a cabeza.', 'Déjate caer lo más despacio posible.', 'Apoya las manos al final y vuelve.'] };
-  const piePorArriba = (x, y, giro) => `<g transform="translate(${x} ${y})">${caja(-78, -112, 156, 172, '#222734')}<circle r="17" cy="22" fill="#8d97ab"/><g transform="translate(0 22) rotate(${giro.toFixed(1)})"><path d="M-15 0C-20 -45 -28 -85 -6 -100C20 -108 26 -75 18 -40L14 0Z" fill="#aab3c5"/></g>${texto(0, 52, 'Pie visto desde arriba', '#a3abba', 12)}</g>`;
+  const piePorArriba = (x, y, giro) => `<g transform="translate(${x} ${y})">${caja(-78, -112, 156, 172, '#222734')}<circle r="17" cy="22" fill="#8d97ab"/><g transform="translate(0 22) rotate(${giro.toFixed(1)})"><path d="M-15 0C-20 -45 -28 -85 -6 -100C20 -108 26 -75 18 -40L14 0Z" fill="#aab3c5"/></g>${texto(0, 52, 'Pie · visión superior', '#a3abba', 12)}</g>`;
   E.rotTibial = { titulo: 'Rotación interna de rodilla sentado con banda', ancla: ['H', [230, 250]],
     fondo: suelo() + caja(190, 268, 110, 18) + caja(205, 286, 16, 99),
     base: { tr: -92, mu: 0, pi: 90, pie: 0, br: 80, an: 30 }, a: { gp: 22 }, b: { gp: -22 },
@@ -557,6 +560,11 @@
     dato: ['Tobillo', p => p.pie >= 0 ? 'flexión plantar ' + grados(p.pie) : 'flexión dorsal ' + grados(p.pie)], sigue: 'A',
     fases: ['Abajo: talón por debajo del escalón', 'Sube de puntillas', 'Arriba: aprieta', 'Baja despacio'],
     como: ['Apoya el antepié en un escalón.', 'Rodillas estiradas y una mano de apoyo.', 'Sube todo lo que puedas.', 'Baja hasta estirar la pantorrilla.'] };
+  const talonesPuntas = (titulo, rotulo, puntas) => de(E.talonesPie, { titulo,
+    delante: J => E.talonesPie.delante(J) + texto(590, 40, rotulo),
+    como: ['Apoya el antepié en un escalón, ' + puntas + '.', 'Rodillas estiradas y una mano de apoyo.', 'Sube todo lo que puedas sin cambiar el giro de los pies.', 'Baja hasta estirar la pantorrilla.'] });
+  E.talonesFuera = talonesPuntas('Elevación de talones con las puntas hacia fuera', 'Puntas de los pies hacia fuera', 'con las puntas de los pies giradas hacia fuera');
+  E.talonesDentro = talonesPuntas('Elevación de talones con las puntas hacia dentro', 'Puntas de los pies hacia dentro', 'con las puntas de los pies giradas hacia dentro');
   E.talonesSentado = { titulo: 'Elevación de talones sentado (rodilla flexionada)', fondo: suelo() + caja(215, 280, 100, 18) + caja(228, 298, 16, 87) + caja(404, 377, 70, 8),
     base: { H: [270, 262], T: [420, 368], tr: -90, br: 75, an: 25 }, a: { K: [365, 268], A: [370, 362] }, b: { K: [362, 242], A: [386, 334] },
     delante: J => caja(J.K[0] - 34, J.K[1] - 42, 54, 22, '#6b7385'),
@@ -566,14 +574,14 @@
   const tobillo = { vista: 'frente', largos: { pi: 205 }, anchos: { pi: 54 }, partes: [], sinMuslo: true, tobillo: true,
     base: { A: [350, 196], K: [350, 14], H: [350, 14] } };
   E.eversion = de(tobillo, { titulo: 'Eversión del pie con banda', a: { gp: -10 }, b: { gp: 24 },
-    delante: (J, p) => banda([590, 330], enPie(J.A, p.gp, -46, 70)) + texto(560, 60, 'Pierna derecha vista de frente'),
+    delante: (J, p) => banda([590, 330], enPie(J.A, p.gp, -46, 70)) + texto(560, 60, 'Pierna derecha · visión anterior'),
     dato: ['Eversión', p => grados(p.gp + 10)],
     fases: ['Pie en posición neutra', 'Gira la planta hacia fuera', 'Mantén sin mover la pierna', 'Vuelve despacio'],
     como: ['Sentado con el talón sin apoyar el peso.', 'Banda en el antepié, anclada por dentro.', 'Lleva la planta hacia fuera sin girar la rodilla.', 'Vuelve despacio.'] });
   E.eversionPF = de(E.eversion, { titulo: 'Eversión con el pie en flexión plantar', como: ['Sentado con el pie apuntando hacia abajo (de puntillas).', 'Banda en el antepié, anclada por dentro.', 'Lleva la planta hacia fuera empujando también con la base del dedo gordo.', 'Vuelve despacio.'] });
   E.eversionDF = de(E.eversion, { titulo: 'Eversión con el pie en flexión dorsal', como: ['Sentado con la punta del pie levantada hacia la espinilla.', 'Banda en el antepié, anclada por dentro.', 'Lleva el borde externo hacia arriba y hacia fuera.', 'Vuelve despacio.'] });
   E.inversion = de(tobillo, { titulo: 'Inversión del pie con banda', a: { gp: 10 }, b: { gp: -28 },
-    delante: (J, p) => banda([110, 330], enPie(J.A, p.gp, 44, 72)) + texto(560, 60, 'Pierna derecha vista de frente'),
+    delante: (J, p) => banda([110, 330], enPie(J.A, p.gp, 44, 72)) + texto(560, 60, 'Pierna derecha · visión anterior'),
     dato: ['Inversión', p => grados(10 - p.gp)],
     fases: ['Pie en posición neutra', 'Gira la planta hacia dentro', 'Mantén sin mover la pierna', 'Vuelve despacio'],
     como: ['Sentado, con la punta del pie algo hacia abajo.', 'Banda en el antepié, anclada por fuera.', 'Lleva la planta hacia dentro sin girar la rodilla.', 'Vuelve despacio.'] });
@@ -617,6 +625,22 @@
     como: ['De pie, codo pegado al costado.', 'Agarra la barra o la mancuerna con la palma hacia abajo (pronación).', 'Sube flexionando el codo sin girar la muñeca.', 'Baja despacio.'] });
   E.curlMartillo = de(curl, { titulo: 'Curl martillo', delante: J => mancuerna(J.Mn, atan2g(J.W, J.Mn) + 90) + rotBrazo(J, '', 480, 120) + rotulo(mas(J.Mn, unidad(J.W, J.Mn), 8), 480, 256, 'mancuerna (agarre neutro)'),
     como: ['De pie, codo pegado al costado.', 'Pulgar hacia arriba (agarre neutro, semipronación).', 'Sube flexionando el codo.', 'Baja despacio.'] });
+  // Cabeza larga: curl inclinado (brazo colgando por detrás del tronco, la cabeza larga queda estirada).
+  const respaldo = J => { const u = unidad(J.H, J.S), n = [u[1], -u[0]], a = mas(mas(J.S, n, 50), u, 40), b = mas(J.H, n, 50), c = mas(J.H, n, 50);
+    return linea([a, b], '#4a5265', 22) + linea([mas(b, [1, 0], -10), mas(b, [1, 0], 170)], '#4a5265', 22) + linea([mas(c, [1, 0], 90), [c[0] + 90, 385]], '#3b4252', 14) + suelo(); };
+  E.curlInclinado = de(curl, { titulo: 'Curl inclinado con mancuerna', base: { tr: -116, br: 90, an: 90, br2: 94, an2: 94 }, ancla: ['S', [300, 110]],
+    a: { an: 88 }, b: { an: -50 }, detras: J => respaldo(J),
+    delante: J => pesaLado(J) + rotBrazo(J, '', 520, 100) + rotulo(mas(J.Mn, [0, 1], 22), 520, 236, 'mancuerna') + rotulo(mezcla(J.S, J.H, 0.75), 520, 300, 'banco inclinado'),
+    como: ['Sentado en un banco inclinado (unos 45-60°), espalda apoyada.', 'Brazo colgando por detrás del cuerpo, palma hacia delante.', 'Sube la mancuerna flexionando solo el codo, sin adelantar el brazo.', 'Baja hasta estirar del todo.'] });
+  // Cabeza corta: curl en banco Scott (brazo apoyado por delante del cuerpo).
+  const atril = J => { const u = unidad(J.O, J.E), n = [-u[1], u[0]], a = mas(mas(J.O, n, 36), u, 18), b = mas(mas(J.E, n, 36), u, 16);
+    return linea([b, [b[0] + 6, 385]], '#3b4252', 14) + linea([a, b], '#4a5265', 26); };
+  E.curlScott = de(curl, { titulo: 'Curl en banco Scott (predicador)', base: { tr: -96, br: 42, an: 42, br2: 46, an2: 46 }, ancla: ['S', [260, 130]],
+    a: { an: 38, an2: 40 }, b: { an: -92, an2: -90 }, fondo: suelo(),
+    dato: ['Flexión de codo', p => grados(42 - p.an)],
+    fases: ['Abajo: codo casi estirado', 'Sube flexionando el codo', 'Arriba: aprieta', 'Baja despacio'],
+    delante: J => atril(J) + pesaLado(J) + rotBrazo(J, '', 520, 120) + rotulo(mas(J.Mn, [0, -1], 22), 520, 256, 'mancuerna') + rotulo(mas(mezcla(J.O, J.E, 0.75), [-unidad(J.O, J.E)[1], unidad(J.O, J.E)[0]], 36), 520, 300, 'banco Scott (atril)'),
+    como: ['Sentado en el banco Scott, axila pegada al borde del atril.', 'Brazo apoyado por delante del cuerpo, palma hacia arriba.', 'Sube la mancuerna flexionando el codo.', 'Baja despacio sin estirar de golpe.'] });
   E.extNuca = de(bustoLado, { titulo: 'Extensión de tríceps por encima de la cabeza', ancla: ['S', [300, 262]], base: { tr: -90, br: -80, br2: 94, an2: 94 },
     a: { an: -232 }, b: { an: -80 }, sigue: 'Mn', delante: J => pesaLado(J) + rotBrazo(J, '', 480, 150) + rotulo(mas(J.Mn, [0, -1], 22), 480, 286, 'mancuerna'),
     dato: ['Flexión de codo', p => grados(p.an + 80)],
@@ -628,6 +652,13 @@
     dato: ['Extensión de codo', p => grados(p.an + 12)],
     fases: ['Inicio: antebrazo horizontal', 'Empuja hacia abajo estirando el codo', 'Abajo: codo estirado, aprieta', 'Sube despacio'],
     como: ['De pie frente a la polea alta.', 'Codos pegados al cuerpo.', 'Estira los codos hasta el final.', 'Sube sin separar los codos.'] });
+  // Variantes de la polea alta según el agarre (cabeza lateral y medial del tríceps).
+  const jalonAgarre = (titulo, agarre, como) => de(E.jalonTriceps, { titulo, como,
+    delante: J => E.jalonTriceps.delante(J) + rotulo(mas(J.Mn, [0, 1], 16), 520, 300, agarre) });
+  E.jalonProno = jalonAgarre('Extensión de codo en polea alta con agarre prono', 'agarre prono (palmas abajo)',
+    ['De pie frente a la polea alta, con una barra recta.', 'Agarre prono: palmas hacia abajo.', 'Codos pegados al cuerpo; estíralos hasta el final.', 'Sube sin separar los codos.']);
+  E.jalonSupino = jalonAgarre('Extensión de codo en polea alta con agarre supino', 'agarre supino (palmas arriba)',
+    ['De pie frente a la polea alta, con una barra recta.', 'Agarre supino: palmas hacia arriba.', 'Codos pegados al cuerpo; estíralos hasta el final.', 'Sube despacio sin separar los codos.']);
   const mancuernasFrente = J => [J.Mn, J.Mn2].map(c => circulo(c, 20, '#262b36', 'stroke="#6b7385" stroke-width="6"')).join('');
   E.elevLateral = de(bustoFrente, { titulo: 'Elevaciones laterales con mancuernas', a: { br: 98, an: 98, br2: 82, an2: 82 }, b: { br: 182, an: 178, br2: -2, an2: 2 },
     delante: J => mancuernasFrente(J) + rotBrazo(J, '', 40, 300, 28) + rotulo(mas(J.Mn2, [0, 1], 20), 560, 380, 'mancuerna'),
@@ -652,7 +683,7 @@
     fases: ['Arriba: brazos estirados', 'Baja la barra llevando los codos hacia abajo', 'Barra al pecho: aprieta', 'Sube despacio'],
     como: ['Sentado, muslos sujetos bajo el rodillo.', 'Agarre algo más ancho que los hombros.', 'Lleva la barra al pecho bajando los codos hacia los costados.', 'Sube despacio hasta estirar los brazos.'] });
   // Rotación del hombro vista desde arriba (codo pegado al costado).
-  const rotacion = { cerca: 'arriba', largos: { an: 125 }, vision: ['superior', 'hombros vistos desde arriba'], contexto: CTX.codo90 };
+  const rotacion = { cerca: 'arriba', largos: { an: 125 }, vision: ['superior', 'hombros y brazo derecho'], contexto: CTX.codo90 };
   const rotArriba = J => rotulo(J.nar[1], 60, 30, 'nariz (hacia delante)') + rotulo(J.O, 560, 330, 'hombro y brazo') + rotulo(mezcla(J.E, J.W, 0.5), 560, 360, 'antebrazo') + rotulo(J.Mn, 560, 390, 'mano') +
     rotulo(J.cu, 60, 360, 'tronco');
   E.rotExterna = de(rotacion, { titulo: 'Rotación externa con goma', a: { an: -112 }, b: { an: -18 }, sigue: 'Mn',
@@ -666,7 +697,7 @@
     fases: ['Inicio: mano hacia fuera', 'Lleva la mano hacia el abdomen', 'Dentro: mantén', 'Vuelve despacio'],
     como: ['De pie, codo a 90° pegado al costado.', 'Goma anclada por el mismo lado del brazo que trabaja.', 'Lleva la mano hacia el abdomen sin separar el codo.', 'Vuelve despacio.'] });
   E.rotTumbado = de(rotacion, { titulo: 'Rotación externa tumbado de lado', giro: -90, escala: 0.8, centro: [350, 250], largos: { an: 110 },
-    vision: ['inferior', 'tumbado, visto desde los pies'], contexto: CTX.tumbado,
+    vision: ['inferior', 'tumbado de lado (desde los pies)'], contexto: CTX.tumbado,
     fondo: caja(120, 372, 470, 14, '#3b4252'), a: { an: -150 }, b: { an: -12 }, sigue: 'Mn',
     delante: J => circulo(J.Mn, 18, '#262b36', 'stroke="#6b7385" stroke-width="6"') + rotulo(J.nar[1], 60, 200, 'nariz (delante)') + rotulo(J.O, 520, 130, 'hombro derecho (arriba)') +
       rotulo(mezcla(J.E, J.W, 0.5), 520, 170, 'antebrazo') + rotulo(mas(J.Mn, [0, -1], 18), 520, 60, 'mancuerna') + rotulo(J.O2, 520, 340, 'hombro izquierdo (apoyado)') + rotulo([200, 386], 60, 420, 'suelo'),
@@ -707,7 +738,7 @@
   E.colgarse = { titulo: 'Colgarse de la barra', cerca: 'lado', detalle: true, largos: { an: 250 }, vision: ['lateral', 'mano derecha'], contexto: CTX.colgado,
     base: { E: [300, 440], an: -90, mu: -90, palma: 1, t0: 30, t1: 20, t2: 10 }, a: { d1: 38, d2: 40, d3: 30 }, b: { d1: 74, d2: 82, d3: 66 },
     detras: J => linea([barraColgado(J), mas(barraColgado(J), [26, -18])], '#9aa4b8', 30) + circulo(mas(barraColgado(J), [26, -18]), 15, '#9aa4b8'),
-    delante: J => circulo(barraColgado(J), 16, '#c9d0dd', 'stroke="#6b7385" stroke-width="4"') + rotulo(barraColgado(J), 500, 60, 'barra (vista de lado)') +
+    delante: J => circulo(barraColgado(J), 16, '#c9d0dd', 'stroke="#6b7385" stroke-width="4"') + rotulo(barraColgado(J), 500, 60, 'barra') +
       rotulo(J.F3, 500, 110, 'dedos') + rotulo(J.P3, 160, 120, 'pulgar', 'end') + rotulo(mezcla(J.W, J.Mn, 0.5), 160, 160, 'mano', 'end') + rotulo(mezcla(J.E, J.W, 0.75), 160, 270, 'antebrazo', 'end'),
     dato: ['Fuerza de agarre', (p, J, k) => pct(k)],
     fases: ['Agárrate a la barra', 'Recoge los pies y cuélgate', 'Aguanta colgado', 'Apoya los pies'],
@@ -830,14 +861,16 @@
     admenor: M('aduccLado', 20, 'abanico', [['mu', 0, -4], ['mu', 0.22, -15], ['mu', 0.46, -9]], 'Subir la pierna de abajo es <b>aducción</b> pura de cadera contra la gravedad.', 'Trabaja junto con los demás aductores. Queda en profundidad.', true),
     semiten: M('curlTumbado', 14, 'largo', [['tr', 0.02, -13], ['mu', 0.35, 15], ['mu', 0.8, 13], ['pi', 0.14, 8]], '<b>Flexión de rodilla</b> contra resistencia. Puedes girar un poco las puntas hacia dentro (rotación interna).', 'Trabajan a la vez semimembranoso y bíceps femoral.'),
     semimem: M('rumano', 18, 'penna', [['tr', 0.02, -12], ['mu', 0.45, 16], ['mu', 0.95, 13], ['pi', 0.07, 9]], '<b>Extensión de cadera</b> desde una posición de gran estiramiento.', 'Trabajan a la vez semitendinoso, bíceps femoral y glúteo mayor.'),
-    biceps: M('nordico', 19, 'largo', [['tr', 0.02, -12], ['mu', 0.4, 16], ['mu', 0.82, 15], ['pi', 0.12, 8]], 'Las dos cabezas frenan la extensión de la rodilla: trabajo intenso de los <b>flexores de rodilla</b>.', 'Trabajan a la vez semitendinoso y semimembranoso.'),
+    bicfemlarga: M('rumano', 17, 'largo', [['tr', 0.02, -12], ['mu', 0.4, 16], ['mu', 0.82, 15], ['pi', 0.12, 8]], 'La cabeza larga cruza la cadera: bajar con la espalda recta la estira y subir es <b>extensión de cadera</b>, su función en la cadera.', 'Forma parte del bíceps femoral. Trabajan a la vez el semitendinoso y el semimembranoso.'),
+    bicfemcorta: M('curlPuntaFuera', 15, 'largo', [['mu', 0.38, 13], ['mu', 0.62, 16], ['mu', 0.9, 13], ['pi', 0.12, 8]], 'La cabeza corta solo cruza la rodilla: hace la <b>flexión de rodilla</b>, y con la punta del pie hacia fuera (<b>rotación externa</b>) trabaja más que los otros isquiotibiales.', 'Forma parte del bíceps femoral. Queda por debajo de la cabeza larga.', true),
     popliteo: M('rotTibial', 14, 'abanico', [['mu', 0.93, 7], ['pi', 0.05, 12], ['pi', 0.2, 3]], 'Gira la tibia hacia dentro con la rodilla flexionada: <b>rotación interna de rodilla</b>.', 'Ayudan semitendinoso y semimembranoso. Está detrás de la rodilla, en profundidad.', true),
     tibant: M('tibAnt', 36, 'penna', [['pi', 0.03, -20], ['pi', 0.32, -38], ['pi', 0.7, -27], ['pi', 0.98, -30], ['pie', 0.36, -15]], '<b>Flexión dorsal</b> del tobillo contra el peso del cuerpo: es el principal flexor dorsal.', 'Ayudan los extensores de los dedos.'),
     extlargodedos: M('dorsiBanda', 26, 'penna', [['pi', 0.05, -14], ['pi', 0.4, -30], ['pi', 0.97, -26], ['pie', 0.5, -18], ['dd', 0.8, -8]], '<b>Extiende los dedos 2-5</b> a la vez que hace <b>flexión dorsal y eversión</b>.', 'Ayudan tibial anterior y tercer peroneo.'),
     extlargo1: M('extGordo', 22, 'penna', [['pi', 0.2, -24], ['pi', 0.97, -34], ['pie', 0.55, -24], ['dd', 0.85, -11]], '<b>Extensión del dedo gordo</b> contra resistencia, en sus dos articulaciones.', DEDO),
     extcortodedos: M('extCortos', 24, 'largo', [['pie', 0.06, -22], ['pie', 0.45, -28], ['dd', 0.4, -12]], '<b>Flexión dorsal de los dedos 2-4</b> contra resistencia.', DEDO),
     extcorto1: M('extGordoCorto', 20, 'largo', [['pie', 0.08, -22], ['pie', 0.55, -26], ['dd', 0.3, -12]], '<b>Flexión dorsal del primer dedo</b> desde su base.', DEDO),
-    gastro: M('talonesPie', 26, 'penna', [['mu', 0.88, 12], ['pi', 0.2, 18], ['pi', 0.52, 13], ['pi', 0.98, 9], ['pie', -0.2, 3]], '<b>Flexión plantar</b> con la rodilla estirada: así el gastrocnemio está largo y puede hacer más fuerza.', 'Ayuda el sóleo.'),
+    gastromed: M('talonesFuera', 22, 'penna', [['mu', 0.88, 12], ['pi', 0.2, 17], ['pi', 0.5, 12], ['pi', 0.98, 9], ['pie', -0.2, 3]], '<b>Flexión plantar</b> con la rodilla estirada (el gastrocnemio está largo); con las puntas hacia fuera la cabeza medial hace más parte del trabajo.', 'Forma parte del gastrocnemio. En esta vista lateral queda por el otro lado de la pierna. Ayuda el sóleo.', true),
+    gastrolat: M('talonesDentro', 22, 'penna', [['mu', 0.88, 12], ['pi', 0.2, 17], ['pi', 0.45, 12], ['pi', 0.98, 9], ['pie', -0.2, 3]], '<b>Flexión plantar</b> con la rodilla estirada (el gastrocnemio está largo); con las puntas hacia dentro la cabeza lateral hace más parte del trabajo.', 'Forma parte del gastrocnemio. Ayuda el sóleo.'),
     soleo: M('talonesSentado', 22, 'bipenna', [['pi', 0.1, 10], ['pi', 0.45, 17], ['pi', 0.97, 9], ['pie', -0.2, 3]], '<b>Flexión plantar</b> con la rodilla flexionada: el gastrocnemio queda acortado y el sóleo hace casi todo el trabajo.', 'El sóleo no cruza la rodilla, por eso no pierde fuerza al flexionarla.'),
     plantar: M('talonesPie', 8, 'largo', [['mu', 0.85, 8], ['pi', 0.12, 13], ['pi', 0.6, 14], ['pi', 0.98, 8], ['pie', -0.2, 2]], 'Participa en la <b>flexión plantar</b> junto al tríceps sural.', 'Según los apuntes su flexión plantar es <b>muy poco significativa</b>: no existe un ejercicio que lo entrene como músculo principal.', true),
     perlargo: M('eversionPF', 22, 'penna', [['pi', 0.02, 22], ['pi', 0.45, 32], ['pi', 0.98, 26], ['pf', -48, 66], ['pf', 22, 92]], '<b>Eversión con flexión plantar</b>. Su tendón cruza la planta hasta la base del primer dedo.', 'Ayuda el peroneo corto.'),
@@ -857,9 +890,12 @@
     subesc: M('rotInterna', 26, 'abanico', [['hom', 0.6, -22], ['hom', 0.3, -10], ['hom', 0.02, 10]], 'Llevar la mano hacia el abdomen con el codo pegado es <b>rotación interna</b>, su función.', 'Está entre la escápula y las costillas. Ayudan el redondo mayor y el dorsal ancho.', true),
     redmayor: M('jalon', 22, 'largo', [['hom2', 0.4, -82], ['hom2', 0.12, -52], ['br2', 0.16, 6]], 'Bajar los brazos desde arriba hacia el costado es <b>aducción y extensión</b>, dos de sus funciones.', 'Trabaja junto con el dorsal ancho, que hace el mismo movimiento.'),
     coracobr: M('cruce', 14, 'largo', [['hom', 0.22, 14], ['br', 0.22, -8], ['br', 0.5, -7]], 'Llevar el brazo hacia delante y hacia dentro es <b>flexión y aducción</b>, sus funciones.', 'El pectoral mayor hace casi todo el trabajo. El coracobraquial está en profundidad.', true),
-    bicepsbraq: M('curl', 26, 'largo', [['br', 0.02, -14], ['br', 0.5, -18], ['br', 0.95, -13], ['an', 0.14, -9]], 'Con la palma hacia delante hace sus dos funciones en el codo: <b>flexión y supinación</b>.', 'Ayudan el braquial anterior y el braquiorradial.'),
+    bicepslarga: M('curlInclinado', 20, 'largo', [['br', -0.06, -10], ['br', 0.45, -17], ['br', 0.95, -12], ['an', 0.14, -8]], 'Con el brazo por detrás del cuerpo la cabeza larga, que cruza el hombro, está estirada al empezar: hace la <b>flexión y supinación</b> del codo desde una posición larga.', 'Forma parte del bíceps braquial: la cabeza corta también trabaja.'),
+    bicepscorta: M('curlScott', 18, 'largo', [['br', 0.06, -16], ['br', 0.5, -19], ['br', 0.95, -13], ['an', 0.14, -9]], 'Con el brazo apoyado por delante del cuerpo la cabeza larga queda floja y la corta hace más parte de la <b>flexión del codo</b>.', 'Forma parte del bíceps braquial. En esta vista lateral queda por dentro, detrás de la cabeza larga.', true),
     braquial: M('curlInvertido', 22, 'largo', [['br', 0.45, -8], ['br', 0.92, -12], ['an', 0.1, -7]], 'Con la palma hacia abajo el bíceps queda en desventaja y el <b>braquial</b> hace la mayor parte de la <b>flexión de codo</b>.', 'Ayuda el braquiorradial. Queda debajo del bíceps.', true),
-    triceps: M('extNuca', 28, 'penna', [['br', -0.02, 12], ['br', 0.5, 16], ['br', 0.95, 12], ['an', 0.04, 8]], '<b>Extensión de codo</b> con el brazo arriba: así la cabeza larga, que cruza el hombro, queda estirada.', 'Trabajan las tres cabezas. Ayuda el ancóneo.'),
+    tricepslarga: M('extNuca', 22, 'penna', [['br', -0.08, 12], ['br', 0.45, 17], ['br', 0.95, 11], ['an', 0.04, 7]], '<b>Extensión de codo</b> con el brazo arriba: así la cabeza larga, la única que cruza el hombro, queda estirada y es la que más trabaja.', 'Forma parte del tríceps braquial: la cabeza lateral y la medial también trabajan.'),
+    tricepslat: M('jalonProno', 18, 'penna', [['br', 0.14, 15], ['br', 0.55, 19], ['br', 0.95, 12], ['an', 0.04, 7]], '<b>Extensión de codo</b> con el brazo abajo y agarre prono: la cabeza larga está floja y la lateral hace más parte del trabajo.', 'Forma parte del tríceps braquial: trabaja junto con la cabeza medial.'),
+    tricepsmed: M('jalonSupino', 15, 'penna', [['br', 0.5, 9], ['br', 0.76, 12], ['br', 0.97, 10], ['an', 0.04, 7]], 'La cabeza medial trabaja en toda <b>extensión de codo</b>; con agarre supino y el brazo pegado al cuerpo es donde más se nota.', 'Forma parte del tríceps braquial. Es la más profunda: queda debajo de la cabeza larga y la lateral.', true),
     anconeo: M('jalonTriceps', 14, 'abanico', [['an', 0.24, 7], ['an', 0.04, 9], ['br', 0.94, 9]], '<b>Extensión de codo</b>: al final del recorrido ayuda al tríceps.', 'El tríceps hace casi todo el trabajo; el ancóneo es pequeño y no se puede aislar.'),
     pronredondo: M('pronMartillo', 22, 'largo', [['an', -0.04, 14], ['an', 0.22, 6], ['an', 0.46, -6]], 'Girar el antebrazo hacia la palma abajo es <b>pronación</b>. Con el codo flexionado trabaja más.', 'Ayuda el pronador cuadrado.'),
     palmarmayor: M('curlMuneca', 22, 'penna', [['an', 0.0, -16], ['an', 0.45, -22], ['an', 0.92, -14], ['mn', 0.3, -12]], 'Subir la mancuerna con la palma arriba es <b>flexión de muñeca</b>.', 'Trabajan a la vez el palmar menor y el cubital anterior.'),

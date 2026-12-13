@@ -42,7 +42,7 @@ window.Visor = (function () {
   const REGION = {
     inferior: { texto: 'Huesos del miembro inferior derecho', huesos: ['coxal', 'sacro', 'coccix', 'l5', 'femur', 'rotula', 'tibia', 'perone', 'talo', 'calcaneo',
       'navicular', 'cuboides', 'cun1', 'cun2', 'cun3', 'sesamoideos', 'mt1', 'mt2', 'mt3', 'mt4', 'mt5', ...dedos5('fp', 'fm', 'fd')] },
-    superior: { texto: 'Huesos del miembro superior derecho', archivo: 'datos/mallas-superior.js', prueba: 'humero',
+    superior: { texto: 'Huesos del miembro superior derecho', archivo: 'datos/mallas-superior.js?v=2', prueba: 'humero',
       huesos: ['clavicula', 'escapula', 'humero', 'radio', 'cubito', 'escafoides', 'semilunar', 'piramidal', 'pisiforme', 'trapecio', 'trapezoide', 'grande', 'ganchoso',
         'mc1', 'mc2', 'mc3', 'mc4', 'mc5', ...dedos5('mfp', 'mfm', 'mfd')] },
   };
@@ -298,6 +298,15 @@ window.Visor = (function () {
       return { malla, profundidad, triangulos: idx.length / 3 };
     });
 
+    // Resto del mismo músculo (otras cabezas), en gris translúcido para ver dónde está la elegida.
+    const junto = (m.junto || []).flatMap(id => {
+      const lista = [];
+      for (let k = 0; MALLAS[k ? 'm_' + id + '_' + k : 'm_' + id]; k++)
+        lista.push(poner(geometria(k ? 'm_' + id + '_' + k : 'm_' + id), new THREE.MeshStandardMaterial({ color: 0xa7afbd, roughness: 0.8,
+          transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide }), 1));
+      return lista;
+    });
+
     if (m.puente && mallasZona.ia) {
       const pz = puntosDe(mallasZona.ia.geometry), c = media(pz.map(p => p.clone()));
       const destino = pz.reduce((a, b) => b.distanceToSquared(c) < a.distanceToSquared(c) ? b : a);
@@ -335,7 +344,7 @@ window.Visor = (function () {
       etiquetas.push(etiqueta(e.def.texto, 'i', media(pts), e.malla));
     });
 
-    actual = { m, grupo, desechar, zonas, xray, estructuras, musculos, etiquetas, caja };
+    actual = { m, grupo, desechar, zonas, xray, estructuras, musculos, junto, etiquetas, caja };
   }
 
   function etiqueta(texto, lado, punto, de) {
@@ -477,6 +486,7 @@ window.Visor = (function () {
       x.malla.visible = x.profundidad.visible = casillas.musculo.checked && crecido > 0;
       x.malla.material.opacity = casillas.opacidad.value / 100;
     }
+    actual.junto.forEach(x => x.visible = casillas.musculo.checked && crecido > 0);
     // La geometría la comparten la pasada de profundidad y la de color.
     actual.musculos.forEach(x => x.malla.geometry.setDrawRange(0, Math.ceil(x.triangulos * crecido) * 3));
     matHueso.opacity = casillas.translucido.checked ? 0.38 : 1;
